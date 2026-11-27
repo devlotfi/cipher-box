@@ -25,7 +25,9 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.github.devlotfi.cipherbox.client.LocalNavigation
 import com.github.devlotfi.cipherbox.client.R
+import com.github.devlotfi.cipherbox.client.ScreenNavigationKeys
 import com.github.devlotfi.cipherbox.shared.composables.SimpleTopBar
 import com.github.devlotfi.cipherbox.shared.provider.LocalSnackbar
 import kotlinx.serialization.Serializable
@@ -63,10 +65,10 @@ enum class DashboardTabData(
 fun MessagesAppScreen(
   modifier: Modifier = Modifier
 ) {
+  val localNavigation = LocalNavigation.current
   val localSnackbar = LocalSnackbar.current
   val backStack = rememberNavBackStack(MessagesAppNavigationKeys.Contacts)
   val selectedTab = backStack.lastOrNull() ?: throw Exception("Error")
-
 
   Scaffold(
     modifier = modifier,
@@ -80,7 +82,9 @@ fun MessagesAppScreen(
     floatingActionButton = {
       if (selectedTab is MessagesAppNavigationKeys.Contacts) {
         FloatingActionButton(
-          onClick = { },
+          onClick = {
+            localNavigation.backStack.add(ScreenNavigationKeys.AddContact)
+          },
         ) {
           Icon(
             imageVector = com.github.devlotfi.cipherbox.shared.icons.outlined.add,

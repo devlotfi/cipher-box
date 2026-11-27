@@ -5,6 +5,7 @@ import androidx.room3.Delete
 import androidx.room3.Insert
 import androidx.room3.Query
 import androidx.room3.Update
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface ContactDao {
@@ -22,4 +23,7 @@ interface ContactDao {
 
   @Query("SELECT * FROM ContactEntity ORDER BY id")
   suspend fun getAll(): List<ContactEntity>
+
+  @Query("SELECT * FROM ContactEntity ORDER BY id")
+  fun observeAll(): Flow<List<ContactEntity>>
 }

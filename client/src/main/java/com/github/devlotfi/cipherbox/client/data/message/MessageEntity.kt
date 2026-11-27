@@ -18,5 +18,6 @@ data class MessageEntity(
   val messageId: String = UUID.randomUUID().toString(), // dedup, sent inside the payload
   val fromUserId: String,
   val toUserId: String,
-  val data: MessageData
+  val data: MessageData,
+  val createdAt: Long = System.currentTimeMillis()
 )

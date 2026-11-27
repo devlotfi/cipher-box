@@ -23,9 +23,12 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.github.devlotfi.cipherbox.client.data.user.UserEntity
+import com.github.devlotfi.cipherbox.client.providers.GlobalDataProvider
 import com.github.devlotfi.cipherbox.client.providers.LocalSqlCipherDb
 import com.github.devlotfi.cipherbox.client.screens.WelcomeScreen
 import com.github.devlotfi.cipherbox.client.screens.dashboard.DashboardScreen
+import com.github.devlotfi.cipherbox.client.screens.messages.AddContactScreen
 import com.github.devlotfi.cipherbox.client.screens.messages.MessagesAppScreen
 import com.github.devlotfi.cipherbox.shared.navigation.LoginNavigationKeys
 import com.github.devlotfi.cipherbox.shared.provider.LocalLoginDb
@@ -38,6 +41,9 @@ import com.github.devlotfi.cipherbox.shared.screens.login.PinScreen
 import com.github.devlotfi.cipherbox.shared.screens.login.SetDuressPinScreen
 import com.github.devlotfi.cipherbox.shared.screens.login.SetPinScreen
 import kotlinx.serialization.Serializable
+import org.example.utils.MLDSAUtils
+import org.example.utils.MLKEMUtils
+import java.util.UUID
 
 sealed interface ScreenNavigationKeys {
   @Serializable
@@ -48,6 +54,9 @@ sealed interface ScreenNavigationKeys {
 
   @Serializable
   data object MessagesApp : NavKey
+
+  @Serializable
+  data object AddContact : NavKey
 }
 
 data class LocalScreenNavigationData(
@@ -178,7 +187,18 @@ fun Main(modifier: Modifier = Modifier) {
               setupSqlCipherDb = {
                 localSqlCipherDb.sqlCipherDbManager.delete(context)
                 localSqlCipherDb.sqlCipherDbManager.init(context, it)
+                val mlKemKeys = MLKEMUtils.generateKeyPair()
+                val mlDsaKeys = MLDSAUtils.generateKeyPair()
                 val sqlCipherDB = requireNotNull(localSqlCipherDb.sqlCipherDbManager.db)
+                sqlCipherDB.userDao().save(
+                  UserEntity(
+                    id = UUID.randomUUID().toString(),
+                    encryptionPublicKey = mlKemKeys.publicKey,
+                    encryptionPrivateKey = mlKemKeys.privateKey,
+                    signaturePublicKey = mlDsaKeys.publicKey,
+                    signaturePrivateKey = mlDsaKeys.publicKey,
+                  )
+                )
               },
               closeSqlCipherDb = {
                 localSqlCipherDb.sqlCipherDbManager.close()
@@ -186,12 +206,18 @@ fun Main(modifier: Modifier = Modifier) {
             )
           }
 
-          entry<ScreenNavigationKeys.Dashboard> {
-            DashboardScreen()
-          }
+          GlobalDataProvider {
+            entry<ScreenNavigationKeys.Dashboard> {
+              DashboardScreen()
+            }
 
-          entry<ScreenNavigationKeys.MessagesApp> {
-            MessagesAppScreen()
+            entry<ScreenNavigationKeys.MessagesApp> {
+              MessagesAppScreen()
+            }
+
+            entry<ScreenNavigationKeys.AddContact> {
+              AddContactScreen()
+            }
           }
         },
         transitionSpec = {

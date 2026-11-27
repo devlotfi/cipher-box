@@ -97,7 +97,7 @@ class CamouflagePinForm(camouflagePin: String) : KanyonFormDefinition() {
     validateOnBlur = true
   }
 
-  val camouflagePin by textField(camouflagePin ?: "") {
+  val camouflagePin by textField(camouflagePin) {
     FieldSchema().string().length(10).validateHandler({
       it.all { it -> it.isDigit() }
     }, "Must be numeric").build()

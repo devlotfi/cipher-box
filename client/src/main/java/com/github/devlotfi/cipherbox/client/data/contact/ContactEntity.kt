@@ -13,6 +13,7 @@ data class ContactEntity(
   @PrimaryKey
   val id: String = UUID.randomUUID().toString(),
   val username: String,
+  val color: ContactColors,
   val latestMessageTimestamp: Long? = null,
   val onionAddress: String,
   val mqttTopic: String,

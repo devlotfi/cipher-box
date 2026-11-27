@@ -54,7 +54,7 @@ enum class DashboardTabData(
   ),
   Contacts(
     navKey = DashboardNavigationKeys.Apps,
-    label = R.string.contacts,
+    label = R.string.apps,
     icon = com.github.devlotfi.cipherbox.shared.icons.outlined.apps,
     iconSelected = com.github.devlotfi.cipherbox.shared.icons.outlined.apps
   ),
