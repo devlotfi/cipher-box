@@ -1,49 +1,42 @@
 package com.github.devlotfi.cipherbox.client.screens.messages
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.github.devlotfi.cipherbox.client.LocalNavigation
+import com.github.devlotfi.cipherbox.client.composables.ContactAvatar
+import com.github.devlotfi.cipherbox.client.composables.ContactColorItem
 import com.github.devlotfi.cipherbox.client.data.contact.ContactColors
 import com.github.devlotfi.cipherbox.client.data.contact.ContactEntity
 import com.github.devlotfi.cipherbox.client.data.user.UserEntity
+import com.github.devlotfi.cipherbox.client.navigation.LocalAuthenticatedNavigation
 import com.github.devlotfi.cipherbox.client.providers.LocalSqlCipherDb
+import com.github.devlotfi.cipherbox.client.services.ClientForegroundService
+import com.github.devlotfi.cipherbox.shared.composables.TopBarWithStatus
 import com.github.devlotfi.cipherbox.shared.composables.ValidatedOutlinedTextField
 import com.github.devlotfi.cipherbox.shared.global.AppQueryCache
 import com.github.devlotfi.cipherbox.shared.global.JsonInstances
 import com.github.devlotfi.cipherbox.shared.global.KanyonFormDefinition
+import com.github.devlotfi.cipherbox.shared.icons.outlined.arrow_back
 import com.github.devlotfi.cipherbox.shared.provider.LocalSnackbar
 import com.github.devlotfi.composequery.QueryClient
 import com.github.devlotfi.composequery.rememberMutation
@@ -51,35 +44,9 @@ import com.github.devlotfi.composevstore.DataStore
 import com.github.devlotfi.kanyon.schema.FieldSchema
 import com.github.devlotfi.kanyon.validateHandler
 import kotlinx.coroutines.launch
-
-@Composable
-fun ContactColorItem(
-  modifier: Modifier = Modifier,
-  color: ContactColors,
-  selected: Boolean = false,
-  onClick: () -> Unit = {}
-) {
-  Box(
-    modifier = modifier
-      .size(50.dp)
-      .clip(RoundedCornerShape(20.dp))
-      .background(color.color)
-      .clickable(
-        onClick = {
-          onClick()
-        }
-      ),
-    contentAlignment = Alignment.Center
-  ) {
-    if (selected) {
-      Icon(
-        imageVector = com.github.devlotfi.cipherbox.shared.icons.outlined.check_circle,
-        contentDescription = null,
-        tint = Color(0xE6FFFFFF)
-      )
-    }
-  }
-}
+import org.example.contact.SequencedEncryptionKeyPair
+import org.example.contact.SequencedEncryptionPublicKey
+import org.example.utils.MLKEMUtils
 
 class AddContactScreenViewModel : ViewModel() {
   val dataStore = DataStore()
@@ -115,9 +82,10 @@ fun AddContactScreen(
 ) {
   val scrollState = rememberScrollState()
   val colorsScrollState = rememberScrollState()
-  val localNavigation = LocalNavigation.current
+  val localAuthenticatedNavigation = LocalAuthenticatedNavigation.current
   val localSnackbar = LocalSnackbar.current
   val localSqlCipherDb = LocalSqlCipherDb.current
+  val sqlCipherDb = requireNotNull(localSqlCipherDb.sqlCipherDbManager.db)
 
   var form by viewModel.dataStore.rememberValueInDataStore("ADD_CONTACT_FORM") {
     AddContactForm()
@@ -128,6 +96,7 @@ fun AddContactScreen(
     mutateFn { params: Unit ->
       val publicCredentials =
         JsonInstances.jsonInstance.decodeFromString<UserEntity.PublicCredentials>(form.publicCredentials.value)
+      val nextKeyPair = MLKEMUtils.generateKeyPair()
       val contactEntity = ContactEntity(
         username = form.username.value,
         color = form.color.value,
@@ -135,14 +104,26 @@ fun AddContactScreen(
         mqttTopic = publicCredentials.mqttTopic,
         inboundSignaturePublicKey = publicCredentials.signaturePublicKey,
         outboundEncryptionPublicKey = publicCredentials.encryptionPublicKey,
-        outboundSequencedEncryptionPublicKey = TODO(),
-        currentInboundSequencedEncryptionKeyPair = TODO(),
-        nextInboundSequencedEncryptionKeyPair = TODO()
+        outboundSequencedEncryptionPublicKey = SequencedEncryptionPublicKey(
+          sequence = 0,
+          key = publicCredentials.encryptionPublicKey
+        ),
+        currentInboundSequencedEncryptionKeyPair = SequencedEncryptionKeyPair(
+          sequence = 0,
+          publicKey = localAuthenticatedNavigation.userEntity.encryptionPublicKey,
+          privateKey = localAuthenticatedNavigation.userEntity.encryptionPrivateKey
+        ),
+        nextInboundSequencedEncryptionKeyPair = SequencedEncryptionKeyPair(
+          sequence = 1,
+          publicKey = nextKeyPair.publicKey,
+          privateKey = nextKeyPair.privateKey
+        ),
       )
+      sqlCipherDb.contactDao().insert(contactEntity)
     }
     onSuccess {
       println("Success")
-      viewModel.viewModelScope.launch { localSnackbar.snackbarHostState.showSnackbar("Action success") }
+      localAuthenticatedNavigation.backStack.removeLastOrNull()
     }
     onError {
       it.printStackTrace()
@@ -153,45 +134,35 @@ fun AddContactScreen(
   Scaffold(
     modifier = modifier,
     topBar = {
-      TopAppBar(
-        modifier = Modifier.clip(RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp)),
-        colors = TopAppBarDefaults.topAppBarColors(
-          containerColor = MaterialTheme.colorScheme.surfaceContainer,
-          titleContentColor = MaterialTheme.colorScheme.onBackground,
-        ),
-        title = {
-          Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-          ) {
-            IconButton(
-              modifier = Modifier.size(50.dp),
-              onClick = {
-                localNavigation.backStack.removeLastOrNull()
-              }
-            ) {
-              Icon(
-                imageVector = com.github.devlotfi.cipherbox.shared.icons.outlined.arrow_back,
-                contentDescription = null,
-                modifier = Modifier.size(35.dp),
-              )
+      TopBarWithStatus(
+        healthyStatus = ClientForegroundService.isForegroundServiceActive && ClientForegroundService.isUsbConnected,
+        navigationIcon = {
+          IconButton(
+            onClick = {
+              localAuthenticatedNavigation.backStack.removeLastOrNull()
             }
-
-            Text(
-              "Add contact",
-              fontSize = 25.sp,
-              fontWeight = FontWeight.Bold,
+          ) {
+            Icon(
+              imageVector = arrow_back,
+              contentDescription = null,
             )
           }
-        }
+        },
+        title = {
+          Text(
+            "Add contact",
+            fontSize = 25.sp,
+            fontWeight = FontWeight.Bold,
+          )
+        },
       )
     }
   ) { innerPadding ->
     Column(
       modifier = Modifier
         .padding(innerPadding)
-        .padding(bottom = 5.dp)
         .verticalScroll(scrollState)
+        .padding(bottom = 50.dp)
     ) {
       Row(
         modifier = Modifier
@@ -199,22 +170,12 @@ fun AddContactScreen(
           .fillMaxWidth(),
         horizontalArrangement = Arrangement.Center
       ) {
-        Box(
-          modifier = Modifier
-            .size(100.dp)
-            .clip(CircleShape)
-            .background(form.color.value.color),
-          contentAlignment = Alignment.Center
-        ) {
-          Text(
-            form.username.value.firstOrNull().let {
-              it?.toString() ?: "?"
-            }.uppercase(LocalLocale.current.platformLocale),
-            fontSize = 50.sp,
-            fontWeight = FontWeight.Bold,
-            color = Color(0xB3FFFFFF)
-          )
-        }
+        ContactAvatar(
+          username = form.username.value,
+          size = 100.dp,
+          fontSize = 50.sp,
+          backgroundColor = form.color.value.color
+        )
       }
 
       Row(

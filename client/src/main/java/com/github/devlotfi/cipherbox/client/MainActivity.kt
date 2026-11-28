@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
 import com.example.compose.AppTheme
+import com.github.devlotfi.cipherbox.client.navigation.MainNavigation
 
 class MainActivity : FragmentActivity() {
   companion object {
@@ -23,7 +24,7 @@ class MainActivity : FragmentActivity() {
     setContent {
       AppTheme {
         Providers {
-          Main()
+          MainNavigation()
         }
       }
     }

@@ -25,10 +25,11 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import com.github.devlotfi.cipherbox.client.LocalNavigation
 import com.github.devlotfi.cipherbox.client.R
-import com.github.devlotfi.cipherbox.client.ScreenNavigationKeys
-import com.github.devlotfi.cipherbox.shared.composables.SimpleTopBar
+import com.github.devlotfi.cipherbox.client.navigation.AuthenticatedNavigationKeys
+import com.github.devlotfi.cipherbox.client.navigation.LocalAuthenticatedNavigation
+import com.github.devlotfi.cipherbox.client.services.ClientForegroundService
+import com.github.devlotfi.cipherbox.shared.composables.BrandedTopBarWithStatus
 import com.github.devlotfi.cipherbox.shared.provider.LocalSnackbar
 import kotlinx.serialization.Serializable
 
@@ -65,7 +66,7 @@ enum class DashboardTabData(
 fun MessagesAppScreen(
   modifier: Modifier = Modifier
 ) {
-  val localNavigation = LocalNavigation.current
+  val localAuthenthicatedNavigation = LocalAuthenticatedNavigation.current
   val localSnackbar = LocalSnackbar.current
   val backStack = rememberNavBackStack(MessagesAppNavigationKeys.Contacts)
   val selectedTab = backStack.lastOrNull() ?: throw Exception("Error")
@@ -74,16 +75,17 @@ fun MessagesAppScreen(
     modifier = modifier,
     snackbarHost = { SnackbarHost(localSnackbar.snackbarHostState) },
     topBar = {
-      SimpleTopBar(
+      BrandedTopBarWithStatus(
         appName = "Messages",
-        logo = R.drawable.cipher_box_logo
+        logo = R.drawable.cipher_box_logo,
+        healthyStatus = ClientForegroundService.isForegroundServiceActive && ClientForegroundService.isUsbConnected
       )
     },
     floatingActionButton = {
       if (selectedTab is MessagesAppNavigationKeys.Contacts) {
         FloatingActionButton(
           onClick = {
-            localNavigation.backStack.add(ScreenNavigationKeys.AddContact)
+            localAuthenthicatedNavigation.backStack.add(AuthenticatedNavigationKeys.AddContact)
           },
         ) {
           Icon(

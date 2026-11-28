@@ -10,16 +10,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.github.devlotfi.cipherbox.client.LocalNavigation
-import com.github.devlotfi.cipherbox.client.ScreenNavigationKeys
 import com.github.devlotfi.cipherbox.client.composables.AppItem
+import com.github.devlotfi.cipherbox.client.navigation.AuthenticatedNavigationKeys
+import com.github.devlotfi.cipherbox.client.navigation.LocalAuthenticatedNavigation
 
 @Composable
 fun AppsScreen(
   modifier: Modifier = Modifier
 ) {
   val scrollState = rememberScrollState()
-  val localNavigation = LocalNavigation.current
+  val localAuthenticatedNavigation = LocalAuthenticatedNavigation.current
 
   Column(
     modifier = modifier
@@ -37,7 +37,7 @@ fun AppsScreen(
         title = "Messages",
         icon = com.github.devlotfi.cipherbox.shared.icons.outlined.chat,
         onClick = {
-          localNavigation.backStack.add(ScreenNavigationKeys.MessagesApp)
+          localAuthenticatedNavigation.backStack.add(AuthenticatedNavigationKeys.MessagesApp)
         }
       )
       AppItem(

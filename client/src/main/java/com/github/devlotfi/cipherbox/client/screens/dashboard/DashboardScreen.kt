@@ -25,7 +25,8 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.github.devlotfi.cipherbox.client.R
-import com.github.devlotfi.cipherbox.shared.composables.SimpleTopBar
+import com.github.devlotfi.cipherbox.client.services.ClientForegroundService
+import com.github.devlotfi.cipherbox.shared.composables.BrandedTopBarWithStatus
 import com.github.devlotfi.cipherbox.shared.provider.LocalSnackbar
 import kotlinx.serialization.Serializable
 
@@ -79,9 +80,10 @@ fun DashboardScreen(
     modifier = modifier,
     snackbarHost = { SnackbarHost(localSnackbar.snackbarHostState) },
     topBar = {
-      SimpleTopBar(
+      BrandedTopBarWithStatus(
         appName = stringResource(R.string.app_name),
-        logo = R.drawable.cipher_box_logo
+        logo = R.drawable.cipher_box_logo,
+        healthyStatus = ClientForegroundService.isForegroundServiceActive && ClientForegroundService.isUsbConnected
       )
     },
     bottomBar = {

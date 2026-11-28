@@ -1,4 +1,4 @@
-package com.github.devlotfi.cipherbox.client
+package com.github.devlotfi.cipherbox.client.navigation
 
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
@@ -23,13 +23,10 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.github.devlotfi.cipherbox.client.R
 import com.github.devlotfi.cipherbox.client.data.user.UserEntity
-import com.github.devlotfi.cipherbox.client.providers.GlobalDataProvider
 import com.github.devlotfi.cipherbox.client.providers.LocalSqlCipherDb
 import com.github.devlotfi.cipherbox.client.screens.WelcomeScreen
-import com.github.devlotfi.cipherbox.client.screens.dashboard.DashboardScreen
-import com.github.devlotfi.cipherbox.client.screens.messages.AddContactScreen
-import com.github.devlotfi.cipherbox.client.screens.messages.MessagesAppScreen
 import com.github.devlotfi.cipherbox.shared.navigation.LoginNavigationKeys
 import com.github.devlotfi.cipherbox.shared.provider.LocalLoginDb
 import com.github.devlotfi.cipherbox.shared.screens.DeviceNotSecureScreen
@@ -45,29 +42,23 @@ import org.example.utils.MLDSAUtils
 import org.example.utils.MLKEMUtils
 import java.util.UUID
 
-sealed interface ScreenNavigationKeys {
+sealed interface MainNavigationKeys {
   @Serializable
   data object Welcome : NavKey
 
   @Serializable
-  data object Dashboard : NavKey
-
-  @Serializable
-  data object MessagesApp : NavKey
-
-  @Serializable
-  data object AddContact : NavKey
+  data object AuthenthicatedNavigation : NavKey
 }
 
-data class LocalScreenNavigationData(
+data class LocalMainNavigationData(
   val backStack: NavBackStack<NavKey>
 )
 
-val LocalNavigation = compositionLocalOf<LocalScreenNavigationData> { error("Not init") }
+val LocalMainNavigation = compositionLocalOf<LocalMainNavigationData> { error("Not init") }
 
 
 @Composable
-fun Main(modifier: Modifier = Modifier) {
+fun MainNavigation(modifier: Modifier = Modifier) {
   val context = LocalContext.current
   val focusManager = LocalFocusManager.current
   val localSqlCipherDb = LocalSqlCipherDb.current
@@ -86,7 +77,7 @@ fun Main(modifier: Modifier = Modifier) {
       },
   ) {
     CompositionLocalProvider(
-      LocalNavigation provides LocalScreenNavigationData(backStack)
+      LocalMainNavigation provides LocalMainNavigationData(backStack)
     ) {
       NavDisplay(
         backStack = backStack,
@@ -102,7 +93,7 @@ fun Main(modifier: Modifier = Modifier) {
             InitScreen(
               backStack = backStack,
               toWelcome = {
-                backStack.add(ScreenNavigationKeys.Welcome)
+                backStack.add(MainNavigationKeys.Welcome)
               },
               sqlCipherDbExists = {
                 localSqlCipherDb.sqlCipherDbManager.exists(context)
@@ -115,7 +106,7 @@ fun Main(modifier: Modifier = Modifier) {
                   "test"
                 )
                 backStack.clear()
-                backStack.add(ScreenNavigationKeys.Dashboard)
+                backStack.add(MainNavigationKeys.AuthenthicatedNavigation)
               }
             )
           }
@@ -130,7 +121,7 @@ fun Main(modifier: Modifier = Modifier) {
             )
           }
 
-          entry<ScreenNavigationKeys.Welcome> {
+          entry<MainNavigationKeys.Welcome> {
             WelcomeScreen()
           }
 
@@ -146,7 +137,7 @@ fun Main(modifier: Modifier = Modifier) {
                 localSqlCipherDb.sqlCipherDbManager.delete(context)
               },
               onSuccess = {
-                backStack.add(ScreenNavigationKeys.Dashboard)
+                backStack.add(MainNavigationKeys.AuthenthicatedNavigation)
               }
             )
           }
@@ -206,18 +197,8 @@ fun Main(modifier: Modifier = Modifier) {
             )
           }
 
-          GlobalDataProvider {
-            entry<ScreenNavigationKeys.Dashboard> {
-              DashboardScreen()
-            }
-
-            entry<ScreenNavigationKeys.MessagesApp> {
-              MessagesAppScreen()
-            }
-
-            entry<ScreenNavigationKeys.AddContact> {
-              AddContactScreen()
-            }
+          entry<MainNavigationKeys.AuthenthicatedNavigation> {
+            AuthenticatedNavigation()
           }
         },
         transitionSpec = {

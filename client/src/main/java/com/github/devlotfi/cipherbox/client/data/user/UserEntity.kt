@@ -32,8 +32,8 @@ data class UserEntity(
 
   fun toPublicCredentials(): PublicCredentials = PublicCredentials(
     id = id,
-    onionAddress = requireNotNull(onionAddress),
-    mqttTopic = requireNotNull(mqttTopic),
+    onionAddress = onionAddress ?: "",
+    mqttTopic = mqttTopic ?: "",
     signaturePublicKey = signaturePublicKey,
     encryptionPublicKey = encryptionPublicKey,
   )

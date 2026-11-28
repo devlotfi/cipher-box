@@ -1,17 +1,13 @@
 package com.github.devlotfi.cipherbox.client.screens.messages
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -23,12 +19,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.github.devlotfi.cipherbox.client.composables.ContactAvatar
 import com.github.devlotfi.cipherbox.client.data.contact.ContactEntity
+import com.github.devlotfi.cipherbox.client.navigation.AuthenticatedNavigationKeys
+import com.github.devlotfi.cipherbox.client.navigation.LocalAuthenticatedNavigation
 import com.github.devlotfi.cipherbox.client.providers.LocalSqlCipherDb
 import com.github.devlotfi.cipherbox.shared.composables.EmptyView
 import com.github.devlotfi.cipherbox.shared.composables.LoadingView
@@ -40,8 +38,9 @@ import kotlinx.coroutines.flow.map
 fun ContactItem(
   modifier: Modifier = Modifier,
   contactEntity: ContactEntity,
-  onClick: (ContactEntity) -> Unit = {}
 ) {
+  val localAuthenticatedNavigation = LocalAuthenticatedNavigation.current
+
   Card(
     modifier = Modifier
       .fillMaxWidth()
@@ -49,7 +48,13 @@ fun ContactItem(
     colors = CardDefaults.cardColors(
       containerColor = MaterialTheme.colorScheme.background
     ),
-    onClick = { onClick(contactEntity) }
+    onClick = {
+      localAuthenticatedNavigation.backStack.add(
+        AuthenticatedNavigationKeys.ContactChat(
+          contactEntity = contactEntity
+        )
+      )
+    }
   ) {
     Row(
       modifier = Modifier
@@ -57,22 +62,12 @@ fun ContactItem(
       horizontalArrangement = Arrangement.spacedBy(20.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      Box(
-        modifier = Modifier
-          .size(50.dp)
-          .clip(CircleShape)
-          .background(Color(0xFF4DBFDC)),
-        contentAlignment = Alignment.Center
-      ) {
-        Text(
-          contactEntity.username.firstOrNull().let {
-            it?.toString() ?: "?"
-          },
-          fontSize = 30.sp,
-          fontWeight = FontWeight.Bold,
-          color = Color(0xB3FFFFFF)
-        )
-      }
+      ContactAvatar(
+        username = contactEntity.username,
+        size = 50.dp,
+        fontSize = 30.sp,
+        backgroundColor = contactEntity.color.color
+      )
 
       Column() {
         Text(contactEntity.username, fontSize = 18.sp, fontWeight = FontWeight.Bold)
