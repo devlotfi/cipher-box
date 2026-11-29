@@ -8,7 +8,7 @@ sealed interface OutboundGatewayPacket : IdentifiedRequest {
   @Serializable
   @SerialName("DATA_TOR")
   data class DataTor(
-    val url: String,
+    val onionAddress: String,
     val level2CipherPacket: Level2CipherPacket,
     override val requestId: String,
   ) : OutboundGatewayPacket
@@ -16,7 +16,7 @@ sealed interface OutboundGatewayPacket : IdentifiedRequest {
   @Serializable
   @SerialName("DATA_MQTT")
   data class DataMqtt(
-    val topic: String,
+    val mqttTopic: String,
     val level2CipherPacket: Level2CipherPacket,
     override val requestId: String,
   ) : OutboundGatewayPacket

@@ -19,10 +19,17 @@ import androidx.compose.runtime.setValue
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import com.github.devlotfi.cipherbox.client.R
+import com.github.devlotfi.cipherbox.client.data.InboxDbHolder
+import com.github.devlotfi.cipherbox.client.data.receivedpacket.ReceivedPacketEntity
 import com.github.devlotfi.cipherbox.shared.crypto.SHAUtils
 import com.github.devlotfi.cipherbox.shared.global.JsonInstances
 import com.github.devlotfi.cipherbox.shared.transport.packet.InboundGatewayPacket
 import com.github.devlotfi.cipherbox.shared.transport.packet.OutboundGatewayPacket
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import java.util.concurrent.Executors
 
 /**
@@ -30,7 +37,7 @@ import java.util.concurrent.Executors
  * The actual work lives in ClientUsbSerial.
  */
 class ClientForegroundService : Service() {
-
+  private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
   private val commands = Executors.newSingleThreadExecutor()
   private val mainHandler = Handler(Looper.getMainLooper())
   private lateinit var usb: ClientUsbSerial
@@ -43,11 +50,22 @@ class ClientForegroundService : Service() {
       onConnectedChanged = { isUsbConnected = it },
       onStatusChanged = { usbStatus = it },
       onInboundGatewayPacket = {
-        if (it is InboundGatewayPacket.Data) {
-          println("Recived hash: ${SHAUtils.hash(it.level2CipherPacket.mlKemData.encapsulation)}")
-        }
         val raw = JsonInstances.jsonInstance.encodeToString<InboundGatewayPacket>(it)
         println("CLIENT Recived by serial: $raw")
+
+        if (it is InboundGatewayPacket.Data) {
+          println("Recived hash: ${SHAUtils.hash(it.level2CipherPacket.mlKemData.encapsulation)}")
+          serviceScope.launch {
+            val inboxDb = InboxDbHolder.inboxDbManager.db ?: return@launch
+            val receivedPacketEntity = ReceivedPacketEntity(
+              inboundGatewayPacket = it
+            )
+            inboxDb.receivedPacketDao().insert(receivedPacketEntity)
+            println("INSERTED DBBBBBBB")
+            println(inboxDb.receivedPacketDao().getAll().size)
+          }
+        }
+
         if (it !is InboundGatewayPacket.Ack) {
           val ack = OutboundGatewayPacket.Ack(
             requestId = it.requestId
@@ -73,6 +91,11 @@ class ClientForegroundService : Service() {
         enterForeground()
 
         runCommand(Busy.STARTING) {
+          if (InboxDbHolder.inboxDbManager.db == null) runBlocking {
+            InboxDbHolder.inboxDbManager.init(
+              this@ClientForegroundService
+            )
+          }
           if (!usb.isAlive) usb.start()
         }
       }
@@ -86,6 +109,11 @@ class ClientForegroundService : Service() {
           } catch (e: Exception) {
           }
 
+          if (InboxDbHolder.inboxDbManager.db == null) runBlocking {
+            InboxDbHolder.inboxDbManager.init(
+              this@ClientForegroundService
+            )
+          }
           if (!usb.isAlive) usb.start()
         }
       }

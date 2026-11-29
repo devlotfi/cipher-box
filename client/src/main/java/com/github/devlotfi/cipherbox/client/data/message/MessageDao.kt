@@ -6,6 +6,7 @@ import androidx.room3.Insert
 import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
 import androidx.room3.Update
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface MessageDao {
@@ -23,4 +24,27 @@ interface MessageDao {
 
   @Query("SELECT * FROM MessageEntity ORDER BY id")
   suspend fun getAll(): List<MessageEntity>
+
+  @Query(
+    """
+    SELECT * FROM MessageEntity
+    WHERE ((fromUserId = :userId1 AND toUserId = :userId2)
+       OR (fromUserId = :userId2 AND toUserId = :userId1))
+       AND verified = true
+    ORDER BY id
+"""
+  )
+  fun observeConversation(
+    userId1: String,
+    userId2: String
+  ): Flow<List<MessageEntity>>
+
+  @Query(
+    """
+    SELECT * FROM MessageEntity
+    WHERE verified = false
+    ORDER BY id
+"""
+  )
+  fun observeUnverifiedMessages(): Flow<List<MessageEntity>>
 }

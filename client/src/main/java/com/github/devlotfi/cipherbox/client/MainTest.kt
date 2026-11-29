@@ -73,7 +73,7 @@ fun MainTest(
 
     Button(onClick = {
       val outboundGatewayPacket = OutboundGatewayPacket.DataMqtt(
-        topic = "ffedbf40-01fb-46c9-bb58-1df1c6eb62f6",
+        mqttTopic = "ffedbf40-01fb-46c9-bb58-1df1c6eb62f6",
         requestId = UUID.randomUUID().toString(),
         level2CipherPacket = Level2CipherPacket(
           mlKemData = Level2CipherPacket.MLKEMData(
@@ -100,7 +100,7 @@ fun MainTest(
 
     Button(onClick = {
       val outboundGatewayPacket = OutboundGatewayPacket.DataTor(
-        url = "l75kbbvh6yxbpp643pxoec4iwjfknybinxris7tv3v7wwp6zea3lkkad.onion",
+        onionAddress = "l75kbbvh6yxbpp643pxoec4iwjfknybinxris7tv3v7wwp6zea3lkkad.onion",
         requestId = UUID.randomUUID().toString(),
         level2CipherPacket = Level2CipherPacket(
           mlKemData = Level2CipherPacket.MLKEMData(

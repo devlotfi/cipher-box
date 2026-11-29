@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
+import com.github.devlotfi.cipherbox.gateway.navigation.MainNavigation
 
 class MainActivity : FragmentActivity() {
   companion object {
@@ -21,7 +22,7 @@ class MainActivity : FragmentActivity() {
     window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
     setContent {
       Providers {
-        Main()
+        MainNavigation()
       }
     }
   }

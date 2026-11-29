@@ -11,7 +11,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.github.devlotfi.cipherbox.gateway.data.settings.SettingsEntity
 import com.github.devlotfi.cipherbox.gateway.screens.dashboard.InfoScreenViewModel
 import com.github.devlotfi.cipherbox.gateway.services.GatewayForegroundService
 import com.github.devlotfi.cipherbox.openapi.apis.DefaultApi
@@ -39,7 +38,6 @@ class TestServerForm(url: String?) : KanyonFormDefinition() {
 fun ServerTestSection(
   modifier: Modifier = Modifier,
   viewModel: InfoScreenViewModel = viewModel(),
-  settings: SettingsEntity
 ) {
   val localSnackbar = LocalSnackbar.current
 

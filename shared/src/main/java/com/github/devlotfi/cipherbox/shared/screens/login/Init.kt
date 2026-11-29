@@ -35,7 +35,8 @@ fun InitScreen(
   backStack: NavBackStack<NavKey>,
   sqlCipherDbExists: () -> Boolean,
   devInit: suspend () -> Unit,
-  toWelcome: () -> Unit
+  toWelcome: () -> Unit,
+  extraInit: suspend () -> Unit = {}
 ) {
   val context = LocalContext.current
   val localLoginDb = LocalLoginDb.current
@@ -46,6 +47,7 @@ fun InitScreen(
     queryKey = listOf("INIT")
     queryFn {
       localLoginDb.loginDbManager.init(context)
+      extraInit()
       val loginDb = requireNotNull(localLoginDb.loginDbManager.db)
       val loginDataEntity = loginDb.loginDataDao().get()
       val exists = sqlCipherDbExists()

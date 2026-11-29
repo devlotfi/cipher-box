@@ -60,7 +60,7 @@ class GatewayAddressesForm(
   }
 
   val onionAddress by textField(onionAddress ?: "") {
-    FieldSchema().string().url().notBlank().build()
+    FieldSchema().string().notBlank().build()
   }
 
   val mqttTopic by textField(mqttTopic ?: "") {

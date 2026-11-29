@@ -27,15 +27,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.github.devlotfi.cipherbox.gateway.LocalNavigation
 import com.github.devlotfi.cipherbox.gateway.R
+import com.github.devlotfi.cipherbox.gateway.navigation.LocalMainNavigation
 import com.github.devlotfi.cipherbox.shared.navigation.LoginNavigationKeys
 
 @Composable
 fun WelcomeScreen(
   modifier: Modifier = Modifier
 ) {
-  val localNavigation = LocalNavigation.current
+  val localNavigation = LocalMainNavigation.current
   val scrollState = rememberScrollState()
 
   Scaffold(

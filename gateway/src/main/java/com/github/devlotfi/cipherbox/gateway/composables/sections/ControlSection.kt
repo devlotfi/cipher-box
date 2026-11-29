@@ -25,7 +25,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.devlotfi.cipherbox.gateway.composables.ActionButton
 import com.github.devlotfi.cipherbox.gateway.composables.CardStatus
 import com.github.devlotfi.cipherbox.gateway.composables.StatusCard
-import com.github.devlotfi.cipherbox.gateway.data.settings.SettingsEntity
+import com.github.devlotfi.cipherbox.gateway.navigation.LocalAuthenticatedNavigation
 import com.github.devlotfi.cipherbox.gateway.providers.LocalSqlCipherDb
 import com.github.devlotfi.cipherbox.gateway.screens.dashboard.InfoScreenViewModel
 import com.github.devlotfi.cipherbox.gateway.services.GatewayForegroundService
@@ -36,15 +36,15 @@ import kotlinx.coroutines.launch
 fun ControlSection(
   modifier: Modifier = Modifier,
   viewModel: InfoScreenViewModel = viewModel(),
-  settings: SettingsEntity,
   allGranted: Boolean,
 ) {
   val context = LocalContext.current
   val localSqlCipherDb = LocalSqlCipherDb.current
+  val localAuthenticatedNavigation = LocalAuthenticatedNavigation.current
 
   SideEffect(GatewayForegroundService.currentOnionKey) {
     if (GatewayForegroundService.currentOnionKey == null) return@SideEffect
-    val settingsCopy = settings.copy(
+    val settingsCopy = localAuthenticatedNavigation.settingsEntity.copy(
       onionKey = GatewayForegroundService.currentOnionKey
     )
     viewModel.viewModelScope.launch(Dispatchers.IO) {
@@ -59,7 +59,7 @@ fun ControlSection(
       modifier = Modifier.padding(10.dp),
       verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-      if (settings.isMissingSettings()) Card(
+      if (localAuthenticatedNavigation.settingsEntity.isMissingSettings()) Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
@@ -160,9 +160,9 @@ fun ControlSection(
         modifier = Modifier.weight(1f),
         title = "Stop",
         icon = com.github.devlotfi.cipherbox.shared.icons.outlined.stop,
-        enabled = !GatewayForegroundService.isBusy && !settings.isMissingSettings() && allGranted,
+        enabled = !GatewayForegroundService.isBusy && !localAuthenticatedNavigation.settingsEntity.isMissingSettings() && allGranted,
         onClick = {
-          if (settings.isMissingSettings()) return@ActionButton
+          if (localAuthenticatedNavigation.settingsEntity.isMissingSettings()) return@ActionButton
           val intent = Intent(context, GatewayForegroundService::class.java)
             .setAction(GatewayForegroundService.Actions.STOP.toString())
           context.startService(intent)
@@ -173,14 +173,14 @@ fun ControlSection(
         modifier = Modifier.weight(1f),
         title = "Restart",
         icon = com.github.devlotfi.cipherbox.shared.icons.outlined.refresh,
-        enabled = !GatewayForegroundService.isBusy && !settings.isMissingSettings() && allGranted,
+        enabled = !GatewayForegroundService.isBusy && !localAuthenticatedNavigation.settingsEntity.isMissingSettings() && allGranted,
         onClick = {
-          if (settings.isMissingSettings()) return@ActionButton
+          if (localAuthenticatedNavigation.settingsEntity.isMissingSettings()) return@ActionButton
           val intent = Intent(context, GatewayForegroundService::class.java)
             .setAction(GatewayForegroundService.Actions.RESTART.toString())
           GatewayForegroundService.putIntentExtras(
             intent = intent,
-            intentExtras = settings.toIntentExtras()
+            intentExtras = localAuthenticatedNavigation.settingsEntity.toIntentExtras()
           )
           ContextCompat.startForegroundService(context, intent)
         }
@@ -190,14 +190,14 @@ fun ControlSection(
         modifier = Modifier.weight(1f),
         title = "Start",
         icon = com.github.devlotfi.cipherbox.shared.icons.outlined.play_arrow,
-        enabled = !GatewayForegroundService.isBusy && !settings.isMissingSettings() && allGranted,
+        enabled = !GatewayForegroundService.isBusy && !localAuthenticatedNavigation.settingsEntity.isMissingSettings() && allGranted,
         onClick = {
-          if (settings.isMissingSettings()) return@ActionButton
+          if (localAuthenticatedNavigation.settingsEntity.isMissingSettings()) return@ActionButton
           val intent = Intent(context, GatewayForegroundService::class.java)
             .setAction(GatewayForegroundService.Actions.START.toString())
           GatewayForegroundService.putIntentExtras(
             intent = intent,
-            intentExtras = settings.toIntentExtras()
+            intentExtras = localAuthenticatedNavigation.settingsEntity.toIntentExtras()
           )
           ContextCompat.startForegroundService(context, intent)
         }

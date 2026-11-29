@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -32,6 +31,7 @@ import com.github.devlotfi.cipherbox.client.screens.messages.ContactChatScreen
 import com.github.devlotfi.cipherbox.client.screens.messages.ContactOptionsScreen
 import com.github.devlotfi.cipherbox.client.screens.messages.EditContactScreen
 import com.github.devlotfi.cipherbox.client.screens.messages.MessagesAppScreen
+import com.github.devlotfi.cipherbox.client.services.InboxProcessor
 import com.github.devlotfi.cipherbox.shared.composables.LoadingView
 import com.github.devlotfi.cipherbox.shared.global.AppQueryCache
 import com.github.devlotfi.cipherbox.shared.utils.RoomFlowData
@@ -82,7 +82,7 @@ fun AuthenticatedNavigation(
   val sqlCipherDB = requireNotNull(localSqlCipherDb.sqlCipherDbManager.db)
   val backStack = rememberNavBackStack(AuthenticatedNavigationKeys.Dashboard)
 
-  val userFlow = remember(sqlCipherDB) {
+  val userFlow by viewModel.dataStore.rememberValueInDataStore("USER_FLOW") {
     sqlCipherDB.userDao().observe()
       .map { RoomFlowData(loading = false, data = it) }
   }
@@ -108,6 +108,8 @@ fun AuthenticatedNavigation(
       userEntity = userEntity
     )
   ) {
+    InboxProcessor()
+
     NavDisplay(
       backStack = backStack,
       onBack = {

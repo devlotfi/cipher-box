@@ -15,23 +15,20 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.devlotfi.cipherbox.gateway.R
 import com.github.devlotfi.cipherbox.gateway.data.settings.SettingsEntity
+import com.github.devlotfi.cipherbox.gateway.navigation.LocalAuthenticatedNavigation
 import com.github.devlotfi.cipherbox.gateway.providers.LocalSqlCipherDb
 import com.github.devlotfi.cipherbox.gateway.services.GatewayForegroundService
 import com.github.devlotfi.cipherbox.shared.composables.CamouflageSelector
-import com.github.devlotfi.cipherbox.shared.composables.LoadingView
 import com.github.devlotfi.cipherbox.shared.composables.SectionTitle
 import com.github.devlotfi.cipherbox.shared.composables.ValidatedOutlinedSecureTextField
 import com.github.devlotfi.cipherbox.shared.composables.ValidatedOutlinedTextField
@@ -39,12 +36,10 @@ import com.github.devlotfi.cipherbox.shared.global.AppQueryCache
 import com.github.devlotfi.cipherbox.shared.global.KanyonFormDefinition
 import com.github.devlotfi.cipherbox.shared.global.RegexPresets
 import com.github.devlotfi.cipherbox.shared.provider.LocalSnackbar
-import com.github.devlotfi.cipherbox.shared.utils.RoomFlowData
 import com.github.devlotfi.composequery.QueryClient
 import com.github.devlotfi.composequery.rememberMutation
 import com.github.devlotfi.composevstore.DataStore
 import com.github.devlotfi.kanyon.schema.FieldSchema
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class SettingsScreenViewModel : ViewModel() {
@@ -92,22 +87,13 @@ fun SettingsScreen(
   val scrollState = rememberScrollState()
   val scope = rememberCoroutineScope()
   val context = LocalContext.current
+  val localSnackbar = LocalSnackbar.current
+  val localAuthenticatedNavigation = LocalAuthenticatedNavigation.current
   val localSqlCipherDb = LocalSqlCipherDb.current
   val sqlCipherDB = requireNotNull(localSqlCipherDb.sqlCipherDbManager.db)
-  val localSnackbar = LocalSnackbar.current
-
-  val settingsFlow = remember {
-    sqlCipherDB.settingsDao().observe()
-      .map { RoomFlowData(loading = false, data = it) }
-  }
-  val settingsFlowData by settingsFlow.collectAsStateWithLifecycle(
-    initialValue = RoomFlowData(
-      loading = true
-    )
-  )
 
   var form by viewModel.dataStore.rememberValueInDataStore("SETTINGS_FORM") {
-    SettingsForm(settingsFlowData.data ?: SettingsEntity())
+    SettingsForm(localAuthenticatedNavigation.settingsEntity)
   }
 
   val saveSettingsMutation = viewModel.queryClient.rememberMutation {
@@ -145,23 +131,15 @@ fun SettingsScreen(
     }
   }
 
-  LaunchedEffect(settingsFlowData.data) {
-    settingsFlowData.data?.let {
-      form.torRc.value = it.torRc ?: ""
-      form.bluetoothMac.value = it.bluetoothMac
-      form.mqttHost.value = it.mqttHost ?: ""
-      form.mqttPort.value = it.mqttPort.toString()
-      form.mqttUsername.value = it.mqttUsername ?: ""
-      form.mqttPassword.value = it.mqttPassword ?: ""
-      form.mqttTopic.value = it.mqttTopic ?: ""
-    }
+  LaunchedEffect(localAuthenticatedNavigation.settingsEntity) {
+    form.torRc.value = localAuthenticatedNavigation.settingsEntity.torRc ?: ""
+    form.bluetoothMac.value = localAuthenticatedNavigation.settingsEntity.bluetoothMac
+    form.mqttHost.value = localAuthenticatedNavigation.settingsEntity.mqttHost ?: ""
+    form.mqttPort.value = localAuthenticatedNavigation.settingsEntity.mqttPort.toString()
+    form.mqttUsername.value = localAuthenticatedNavigation.settingsEntity.mqttUsername ?: ""
+    form.mqttPassword.value = localAuthenticatedNavigation.settingsEntity.mqttPassword ?: ""
+    form.mqttTopic.value = localAuthenticatedNavigation.settingsEntity.mqttTopic ?: ""
   }
-
-  if (settingsFlowData.loading) {
-    LoadingView()
-    return
-  }
-
 
   Column(
     modifier = modifier

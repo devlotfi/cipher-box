@@ -24,6 +24,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.github.devlotfi.cipherbox.client.R
+import com.github.devlotfi.cipherbox.client.data.InboxDbHolder
 import com.github.devlotfi.cipherbox.client.data.user.UserEntity
 import com.github.devlotfi.cipherbox.client.providers.LocalSqlCipherDb
 import com.github.devlotfi.cipherbox.client.screens.WelcomeScreen
@@ -97,6 +98,9 @@ fun MainNavigation(modifier: Modifier = Modifier) {
               },
               sqlCipherDbExists = {
                 localSqlCipherDb.sqlCipherDbManager.exists(context)
+              },
+              extraInit = {
+                InboxDbHolder.inboxDbManager.init(context)
               },
               devInit = {
                 val exists = localSqlCipherDb.sqlCipherDbManager.exists(context)
@@ -187,7 +191,7 @@ fun MainNavigation(modifier: Modifier = Modifier) {
                     encryptionPublicKey = mlKemKeys.publicKey,
                     encryptionPrivateKey = mlKemKeys.privateKey,
                     signaturePublicKey = mlDsaKeys.publicKey,
-                    signaturePrivateKey = mlDsaKeys.publicKey,
+                    signaturePrivateKey = mlDsaKeys.privateKey,
                   )
                 )
               },

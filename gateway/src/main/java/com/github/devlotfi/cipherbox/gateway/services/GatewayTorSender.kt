@@ -71,7 +71,7 @@ class GatewayTorSender(
   ) {
     try {
       val api = DefaultApi(
-        baseUrl = "http://${outboundGatewayPacket.url}",
+        baseUrl = "http://${outboundGatewayPacket.onionAddress}",
         httpClientEngine = engine,
         httpClientConfig = { config ->
           config.install(ContentNegotiation) { json(JsonInstances.jsonInstance) }

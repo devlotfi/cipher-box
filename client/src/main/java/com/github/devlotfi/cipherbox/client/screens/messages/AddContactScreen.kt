@@ -98,6 +98,7 @@ fun AddContactScreen(
         JsonInstances.jsonInstance.decodeFromString<UserEntity.PublicCredentials>(form.publicCredentials.value)
       val nextKeyPair = MLKEMUtils.generateKeyPair()
       val contactEntity = ContactEntity(
+        id = publicCredentials.id,
         username = form.username.value,
         color = form.color.value,
         onionAddress = publicCredentials.onionAddress,

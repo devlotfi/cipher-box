@@ -31,18 +31,29 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.devlotfi.cipherbox.client.composables.ContactAvatar
+import com.github.devlotfi.cipherbox.client.crypto.ProtocolCrypto
 import com.github.devlotfi.cipherbox.client.data.contact.ContactEntity
 import com.github.devlotfi.cipherbox.client.navigation.AuthenticatedNavigationKeys
 import com.github.devlotfi.cipherbox.client.navigation.LocalAuthenticatedNavigation
+import com.github.devlotfi.cipherbox.client.providers.LocalSqlCipherDb
 import com.github.devlotfi.cipherbox.client.services.ClientForegroundService
+import com.github.devlotfi.cipherbox.client.transport.TransportMethods
 import com.github.devlotfi.cipherbox.shared.composables.TopBarWithStatus
 import com.github.devlotfi.cipherbox.shared.global.AppQueryCache
+import com.github.devlotfi.cipherbox.shared.global.JsonInstances
 import com.github.devlotfi.cipherbox.shared.icons.outlined.arrow_back
+import com.github.devlotfi.cipherbox.shared.provider.LocalSnackbar
+import com.github.devlotfi.cipherbox.shared.transport.message.MessageData
+import com.github.devlotfi.cipherbox.shared.utils.RoomFlowData
 import com.github.devlotfi.composequery.QueryClient
+import com.github.devlotfi.composequery.rememberMutation
 import com.github.devlotfi.composevstore.DataStore
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 class ContactChatScreenViewModel : ViewModel() {
   val dataStore = DataStore()
@@ -57,7 +68,47 @@ fun ContactChatScreen(
 ) {
   val scrollState = rememberScrollState()
   val localAuthenticatedNavigation = LocalAuthenticatedNavigation.current
+  val localSnackbar = LocalSnackbar.current
+  val localSqlCipherDb = LocalSqlCipherDb.current
+  val sqlCipherDB = requireNotNull(localSqlCipherDb.sqlCipherDbManager.db)
   var message by remember { mutableStateOf("") }
+
+  val messagesFlow = remember {
+    sqlCipherDB.messageDao().observeConversation(
+      localAuthenticatedNavigation.userEntity.id,
+      contactEntity.id
+    )
+      .map { RoomFlowData(loading = false, data = it) }
+  }
+  val messagesFlowData by messagesFlow.collectAsStateWithLifecycle(
+    initialValue = RoomFlowData(
+      loading = true
+    )
+  )
+  val messages = messagesFlowData.data ?: listOf()
+
+  val sendMessageMutation = viewModel.queryClient.rememberMutation {
+    mutateKey = listOf("SEND_MESSAGE")
+    mutateFn { params: Unit ->
+      val messageData = MessageData.Text(
+        text = message
+      )
+      ProtocolCrypto.sendMessage(
+        messageData = messageData,
+        userEntity = localAuthenticatedNavigation.userEntity,
+        contactEntity = contactEntity,
+        transportMethod = TransportMethods.MQTT
+      )
+    }
+    onSuccess {
+      message = ""
+      println("Success")
+    }
+    onError {
+      it.printStackTrace()
+      viewModel.viewModelScope.launch { localSnackbar.snackbarHostState.showSnackbar("An error occured") }
+    }
+  }
 
   Scaffold(
     modifier = modifier,
@@ -154,8 +205,7 @@ fun ContactChatScreen(
             ),
             onClick = {
               if (message.isNotBlank()) {
-                // Send message
-                message = ""
+                sendMessageMutation.mutate(Unit)
               }
             },
             enabled = true
@@ -175,7 +225,7 @@ fun ContactChatScreen(
         .verticalScroll(scrollState)
         .padding(bottom = 50.dp)
     ) {
-      // messages
+      Text(JsonInstances.jsonInstance.encodeToString(messages))
     }
   }
 }
