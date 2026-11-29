@@ -34,12 +34,30 @@ class InboxProcessorViewModel(
             try {
               withContext(NonCancellable) {
                 try {
-                  if (pending.inboundGatewayPacket is InboundGatewayPacket.Data) {
-                    ProtocolCrypto.receiveLevel2CipherPacket(
-                      level2CipherPacket = pending.inboundGatewayPacket.level2CipherPacket,
-                      userEntity = userEntity,
-                      sqlCipherDb = sqlCipherDb
-                    )
+                  when (pending.inboundGatewayPacket) {
+                    is InboundGatewayPacket.Data -> {
+                      ProtocolCrypto.receiveLevel2CipherPacket(
+                        level2CipherPacket = pending.inboundGatewayPacket.level2CipherPacket,
+                        userEntity = userEntity,
+                        sqlCipherDb = sqlCipherDb
+                      )
+                    }
+
+                    is InboundGatewayPacket.Ack -> {
+                      val pendingMessage = sqlCipherDb.messageDao()
+                        .getByRequestId(pending.inboundGatewayPacket.requestId)
+                      if (pendingMessage != null) {
+                        if (pending.inboundGatewayPacket.success) {
+                          sqlCipherDb.messageDao().update(
+                            pendingMessage.copy(
+                              requestId = null
+                            )
+                          )
+                        } else {
+                          sqlCipherDb.messageDao().delete(pendingMessage)
+                        }
+                      }
+                    }
                   }
                 } catch (e: Exception) {
                   e.printStackTrace()

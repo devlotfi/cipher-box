@@ -16,6 +16,7 @@ data class MessageEntity(
   val id: Int = 0,                                   // local ordering only
   val verified: Boolean,
   val messageId: String = UUID.randomUUID().toString(), // dedup, sent inside the payload
+  val requestId: String? = null,
   val fromUserId: String,
   val toUserId: String,
   val data: MessageData,

@@ -5,7 +5,6 @@ import com.github.devlotfi.cipherbox.client.data.contact.ContactEntity
 import com.github.devlotfi.cipherbox.client.data.message.MessageEntity
 import com.github.devlotfi.cipherbox.client.data.user.UserEntity
 import com.github.devlotfi.cipherbox.client.services.ClientForegroundService
-import com.github.devlotfi.cipherbox.client.transport.PendingOutboundGatewayPacket
 import com.github.devlotfi.cipherbox.client.transport.TransportMethods
 import com.github.devlotfi.cipherbox.client.transport.toLevel1CipherPacket
 import com.github.devlotfi.cipherbox.client.transport.toLevel2CipherPacket
@@ -85,17 +84,20 @@ object ProtocolCrypto {
     sqlCipherDb.messageDao().insert(messageEntity)
   }
 
-  fun sendMessage(
+  suspend fun sendMessage(
     messageData: MessageData,
     userEntity: UserEntity,
     contactEntity: ContactEntity,
+    sqlCipherDb: SqlCipherDb,
     transportMethod: TransportMethods
   ) {
+    val requestId = UUID.randomUUID().toString()
     val messageEntity = MessageEntity(
+      requestId = requestId,
       fromUserId = userEntity.id,
       toUserId = contactEntity.id,
       data = messageData,
-      verified = true
+      verified = true,
     )
     val messagePayload = messageData.toPayload(
       MessagePayload.BasePayload(
@@ -109,13 +111,6 @@ object ProtocolCrypto {
     val level1CipherPacket = messagePayload.toLevel1CipherPacket(contactEntity, userEntity)
     val level2CipherPacket =
       level1CipherPacket.toLevel2CipherPacket(contactEntity.outboundEncryptionPublicKey)
-    val requestId = UUID.randomUUID().toString()
-    val pendingOutboundGatewayPacket = PendingOutboundGatewayPacket(
-      requestId = requestId,
-      level2CipherPacket = level2CipherPacket,
-      level1CipherPacket = level1CipherPacket,
-      messageEntity = messageEntity
-    )
     val outboundGatewayPacket = if (transportMethod == TransportMethods.MQTT) {
       OutboundGatewayPacket.DataMqtt(
         requestId = requestId,
@@ -129,7 +124,8 @@ object ProtocolCrypto {
         level2CipherPacket = level2CipherPacket
       )
     }
-    // TODO pendingOutboundGatewayPackets.add(pendingOutboundGatewayPacket)
+
+    sqlCipherDb.messageDao().insert(messageEntity)
 
     val rawPayload =
       JsonInstances.jsonInstance.encodeToString<OutboundGatewayPacket>(

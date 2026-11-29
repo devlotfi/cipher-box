@@ -1,19 +1,29 @@
 package com.github.devlotfi.cipherbox.client.screens.messages
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CheckableDropdownMenuItem
+import androidx.compose.material3.DropdownMenuGroup
+import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -34,6 +44,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.github.devlotfi.cipherbox.client.composables.ChatMessage
 import com.github.devlotfi.cipherbox.client.composables.ContactAvatar
 import com.github.devlotfi.cipherbox.client.crypto.ProtocolCrypto
 import com.github.devlotfi.cipherbox.client.data.contact.ContactEntity
@@ -44,7 +55,6 @@ import com.github.devlotfi.cipherbox.client.services.ClientForegroundService
 import com.github.devlotfi.cipherbox.client.transport.TransportMethods
 import com.github.devlotfi.cipherbox.shared.composables.TopBarWithStatus
 import com.github.devlotfi.cipherbox.shared.global.AppQueryCache
-import com.github.devlotfi.cipherbox.shared.global.JsonInstances
 import com.github.devlotfi.cipherbox.shared.icons.outlined.arrow_back
 import com.github.devlotfi.cipherbox.shared.provider.LocalSnackbar
 import com.github.devlotfi.cipherbox.shared.transport.message.MessageData
@@ -71,7 +81,9 @@ fun ContactChatScreen(
   val localSnackbar = LocalSnackbar.current
   val localSqlCipherDb = LocalSqlCipherDb.current
   val sqlCipherDB = requireNotNull(localSqlCipherDb.sqlCipherDbManager.db)
-  var message by remember { mutableStateOf("") }
+  var message by viewModel.dataStore.rememberStateInDataStore("CURRENT_MESSAGE") { "" }
+  var transportMethod by viewModel.dataStore.rememberStateInDataStore("TRANSPORT_METHOD") { TransportMethods.MQTT }
+  var transportSelectExpanded by remember { mutableStateOf(false) }
 
   val messagesFlow = remember {
     sqlCipherDB.messageDao().observeConversation(
@@ -93,15 +105,16 @@ fun ContactChatScreen(
       val messageData = MessageData.Text(
         text = message
       )
+      message = ""
       ProtocolCrypto.sendMessage(
         messageData = messageData,
         userEntity = localAuthenticatedNavigation.userEntity,
         contactEntity = contactEntity,
-        transportMethod = TransportMethods.MQTT
+        sqlCipherDb = sqlCipherDB,
+        transportMethod = transportMethod
       )
     }
     onSuccess {
-      message = ""
       println("Success")
     }
     onError {
@@ -172,60 +185,148 @@ fun ContactChatScreen(
           .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)),
         color = MaterialTheme.colorScheme.surfaceContainer,
       ) {
-        Row(
-          modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 8.dp),
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(8.dp)
+        Column(
+          modifier = Modifier.fillMaxWidth(),
         ) {
-
-          TextField(
-            value = message,
-            onValueChange = { message = it },
-            modifier = Modifier.weight(1f),
-            placeholder = {
-              Text("Message...")
-            },
-            shape = RoundedCornerShape(15.dp),
-            maxLines = 5,
-            colors = TextFieldDefaults.colors(
-              focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
-              unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
-              unfocusedContainerColor = MaterialTheme.colorScheme.background,
-              focusedContainerColor = MaterialTheme.colorScheme.background,
-            )
-          )
-
-          IconButton(
-            modifier = Modifier.size(45.dp),
-            colors = IconButtonDefaults.iconButtonColors(
-              containerColor = MaterialTheme.colorScheme.primary,
-              contentColor = MaterialTheme.colorScheme.onPrimary,
-            ),
-            onClick = {
-              if (message.isNotBlank()) {
-                sendMessageMutation.mutate(Unit)
-              }
-            },
-            enabled = true
+          Row(
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
           ) {
-            Icon(
-              imageVector = com.github.devlotfi.cipherbox.shared.icons.outlined.send,
-              contentDescription = null
+            Box(modifier = modifier.wrapContentSize(Alignment.TopStart)) {
+              OutlinedButton(
+                modifier = Modifier.width(120.dp),
+                contentPadding = PaddingValues(horizontal = 0.dp),
+                shape = RoundedCornerShape(10.dp),
+                onClick = { transportSelectExpanded = true }
+              ) {
+                Row(
+                  horizontalArrangement = Arrangement.spacedBy(10.dp),
+                  verticalAlignment = Alignment.CenterVertically
+                ) {
+                  if (transportMethod == TransportMethods.MQTT) {
+                    Icon(
+                      imageVector = com.github.devlotfi.cipherbox.shared.icons.outlined.mqtt,
+                      contentDescription = null
+                    )
+                    Text("MQTT")
+                  } else if (transportMethod == TransportMethods.TOR) {
+                    Icon(
+                      imageVector = com.github.devlotfi.cipherbox.shared.icons.outlined.tor,
+                      contentDescription = null
+                    )
+                    Text("Tor")
+                  }
+                }
+              }
+
+              DropdownMenuPopup(
+                expanded = transportSelectExpanded,
+                onDismissRequest = { transportSelectExpanded = false }
+              ) {
+                DropdownMenuGroup(
+                  shapes = MenuDefaults.groupShape(0, 1),
+                ) {
+                  CheckableDropdownMenuItem(
+                    text = { Text("MQTT") },
+                    leadingIcon = {
+                      Icon(
+                        imageVector = com.github.devlotfi.cipherbox.shared.icons.outlined.mqtt,
+                        contentDescription = null
+                      )
+                    },
+                    checked = transportMethod == TransportMethods.MQTT,
+                    onCheckedChange = {
+                      transportMethod = TransportMethods.MQTT
+                      transportSelectExpanded = false
+                    },
+                    shapes = MenuDefaults.itemShape(index = 0, count = 2)
+                  )
+
+                  CheckableDropdownMenuItem(
+                    text = { Text("Tor") },
+                    leadingIcon = {
+                      Icon(
+                        imageVector = com.github.devlotfi.cipherbox.shared.icons.outlined.tor,
+                        contentDescription = null
+                      )
+                    },
+                    checked = transportMethod == TransportMethods.TOR,
+                    onCheckedChange = {
+                      transportMethod = TransportMethods.TOR
+                      transportSelectExpanded = false
+                    },
+                    shapes = MenuDefaults.itemShape(index = 1, count = 2)
+                  )
+                }
+              }
+            }
+          }
+
+          Row(
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+          ) {
+            TextField(
+              value = message,
+              onValueChange = { message = it },
+              modifier = Modifier.weight(1f),
+              placeholder = {
+                Text("Message...")
+              },
+              shape = RoundedCornerShape(15.dp),
+              maxLines = 5,
+              colors = TextFieldDefaults.colors(
+                focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+                unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+                unfocusedContainerColor = MaterialTheme.colorScheme.background,
+                focusedContainerColor = MaterialTheme.colorScheme.background,
+              )
             )
+
+            IconButton(
+              modifier = Modifier.size(45.dp),
+              colors = IconButtonDefaults.iconButtonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+              ),
+              onClick = {
+                if (message.isNotBlank()) {
+                  sendMessageMutation.mutate(Unit)
+                }
+              },
+              enabled = true
+            ) {
+              Icon(
+                imageVector = com.github.devlotfi.cipherbox.shared.icons.outlined.send,
+                contentDescription = null
+              )
+            }
           }
         }
       }
     }
   ) { innerPadding ->
-    Column(
+    LazyColumn(
       modifier = Modifier
-        .padding(innerPadding)
-        .verticalScroll(scrollState)
-        .padding(bottom = 50.dp)
+        .padding(innerPadding),
+      contentPadding = PaddingValues(bottom = 50.dp)
     ) {
-      Text(JsonInstances.jsonInstance.encodeToString(messages))
+      items(
+        items = messages,
+        key = { it.id }
+      ) {
+        ChatMessage(
+          messageEntity = it,
+          currentUserId = localAuthenticatedNavigation.userEntity.id,
+          queryClient = viewModel.queryClient
+        )
+      }
     }
   }
 }

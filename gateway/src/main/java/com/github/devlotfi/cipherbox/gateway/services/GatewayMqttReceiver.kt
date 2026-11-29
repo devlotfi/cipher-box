@@ -11,7 +11,8 @@ import kotlin.concurrent.thread
 
 class GatewayMqttReceiver(
   val onBluetoothSend: (String) -> Unit,
-  val onMqttSend: (topic: String, data: String) -> Unit
+  val onMqttSend: (topic: String, data: String) -> Unit,
+  val notify: () -> Unit
 ) {
   @Volatile
   private var loopThread: Thread? = null
@@ -32,6 +33,7 @@ class GatewayMqttReceiver(
         JsonInstances.jsonInstance.encodeToString<InboundGatewayPacket>(inboundGatewayPacket)
       onBluetoothSend(rawInboundGatewayPacket)
     } else {
+      notify()
       queue.enqueue(transportPacket)
       if (currentTopic != null) {
         val ackTransportPacket =

@@ -56,7 +56,9 @@ fun InfoScreen(
       .verticalScroll(scrollState)
       .padding(bottom = 50.dp)
   ) {
-    ControlSection()
+    ControlSection(
+      allGranted = allGranted
+    )
 
     HorizontalDivider()
 

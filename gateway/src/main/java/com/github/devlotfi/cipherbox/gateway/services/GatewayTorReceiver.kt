@@ -11,6 +11,7 @@ import kotlin.concurrent.thread
 
 class GatewayTorReceiver(
   val onBluetoothSend: (String) -> Unit,
+  val notify: () -> Unit
 ) {
   @Volatile
   private var loopThread: Thread? = null
@@ -21,7 +22,10 @@ class GatewayTorReceiver(
   private val queue = IdentifiedRequestQueue<TransportPacket>()
 
   suspend fun receive(transportPacket: TransportPacket) {
-    if (transportPacket !is TransportPacket.Ack) queue.enqueue(transportPacket)
+    if (transportPacket !is TransportPacket.Ack) {
+      notify()
+      queue.enqueue(transportPacket)
+    }
   }
 
   suspend fun ack(outboundGatewayPacket: OutboundGatewayPacket.Ack) {

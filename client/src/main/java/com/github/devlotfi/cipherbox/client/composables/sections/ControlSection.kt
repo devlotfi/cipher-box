@@ -22,6 +22,7 @@ import com.github.devlotfi.cipherbox.client.services.ClientForegroundService
 fun ControlSection(
   modifier: Modifier = Modifier,
   viewModel: InfoScreenViewModel = viewModel(),
+  allGranted: Boolean,
 ) {
   val context = LocalContext.current
 
@@ -66,7 +67,7 @@ fun ControlSection(
         modifier = Modifier.weight(1f),
         title = "Stop",
         icon = com.github.devlotfi.cipherbox.shared.icons.outlined.stop,
-        enabled = !ClientForegroundService.isBusy,
+        enabled = !ClientForegroundService.isBusy && allGranted,
         onClick = {
           val intent = Intent(context, ClientForegroundService::class.java)
             .setAction(ClientForegroundService.Actions.STOP.toString())
@@ -78,7 +79,7 @@ fun ControlSection(
         modifier = Modifier.weight(1f),
         title = "Restart",
         icon = com.github.devlotfi.cipherbox.shared.icons.outlined.refresh,
-        enabled = !ClientForegroundService.isBusy,
+        enabled = !ClientForegroundService.isBusy && allGranted,
         onClick = {
           val intent = Intent(context, ClientForegroundService::class.java)
             .setAction(ClientForegroundService.Actions.RESTART.toString())
@@ -90,7 +91,7 @@ fun ControlSection(
         modifier = Modifier.weight(1f),
         title = "Start",
         icon = com.github.devlotfi.cipherbox.shared.icons.outlined.play_arrow,
-        enabled = !ClientForegroundService.isBusy,
+        enabled = !ClientForegroundService.isBusy && allGranted,
         onClick = {
           val intent = Intent(context, ClientForegroundService::class.java)
             .setAction(ClientForegroundService.Actions.START.toString())

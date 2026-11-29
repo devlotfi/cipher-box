@@ -10,7 +10,7 @@ import com.github.devlotfi.cipherbox.client.data.receivedpacket.ReceivedPacketEn
   version = 1,
   exportSchema = false,
   entities = [
-    ReceivedPacketEntity::class
+    ReceivedPacketEntity::class,
   ],
 )
 @ColumnTypeConverters(InboxDbConverters::class)

@@ -1,11 +1,14 @@
 package com.github.devlotfi.cipherbox.client.services
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.Handler
@@ -17,11 +20,12 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
 import com.github.devlotfi.cipherbox.client.R
 import com.github.devlotfi.cipherbox.client.data.InboxDbHolder
 import com.github.devlotfi.cipherbox.client.data.receivedpacket.ReceivedPacketEntity
-import com.github.devlotfi.cipherbox.shared.crypto.SHAUtils
 import com.github.devlotfi.cipherbox.shared.global.JsonInstances
 import com.github.devlotfi.cipherbox.shared.transport.packet.InboundGatewayPacket
 import com.github.devlotfi.cipherbox.shared.transport.packet.OutboundGatewayPacket
@@ -53,20 +57,17 @@ class ClientForegroundService : Service() {
         val raw = JsonInstances.jsonInstance.encodeToString<InboundGatewayPacket>(it)
         println("CLIENT Recived by serial: $raw")
 
-        if (it is InboundGatewayPacket.Data) {
-          println("Recived hash: ${SHAUtils.hash(it.level2CipherPacket.mlKemData.encapsulation)}")
-          serviceScope.launch {
-            val inboxDb = InboxDbHolder.inboxDbManager.db ?: return@launch
-            val receivedPacketEntity = ReceivedPacketEntity(
-              inboundGatewayPacket = it
-            )
-            inboxDb.receivedPacketDao().insert(receivedPacketEntity)
-            println("INSERTED DBBBBBBB")
-            println(inboxDb.receivedPacketDao().getAll().size)
-          }
+        serviceScope.launch {
+          val inboxDb = InboxDbHolder.inboxDbManager.db ?: return@launch
+          val receivedPacketEntity = ReceivedPacketEntity(
+            inboundGatewayPacket = it
+          )
+          inboxDb.receivedPacketDao().insert(receivedPacketEntity)
         }
 
         if (it !is InboundGatewayPacket.Ack) {
+          showMessageNotification()
+
           val ack = OutboundGatewayPacket.Ack(
             requestId = it.requestId
           )
@@ -160,7 +161,7 @@ class ClientForegroundService : Service() {
   }
 
   private fun enterForeground() {
-    createNotificationChannel()
+    createNotificationChannels()
 
     val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
       .setContentTitle("Client running")
@@ -188,13 +189,62 @@ class ClientForegroundService : Service() {
     isForegroundServiceActive = true
   }
 
-  private fun createNotificationChannel() {
-    val channel = NotificationChannel(
+  private fun createNotificationChannels() {
+    val manager = getSystemService(NotificationManager::class.java)
+
+    val serviceChannel = NotificationChannel(
       CHANNEL_ID,
       "Client Service",
       NotificationManager.IMPORTANCE_LOW
     )
-    getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+
+    val messagesChannel = NotificationChannel(
+      MESSAGES_CHANNEL_ID,
+      "Messages",
+      NotificationManager.IMPORTANCE_HIGH // heads-up + sound
+    ).apply {
+      description = "Notifications for received messages"
+      enableVibration(true)
+      setShowBadge(true)
+    }
+
+    manager.createNotificationChannels(listOf(serviceChannel, messagesChannel))
+  }
+
+  private fun showMessageNotification() {
+    // Permission can be revoked at any time; skip silently if so
+    if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+      != PackageManager.PERMISSION_GRANTED
+    ) return
+
+    val manager = NotificationManagerCompat.from(this)
+    if (!manager.areNotificationsEnabled()) return
+
+    val launchIntent = packageManager.getLaunchIntentForPackage(packageName)?.apply {
+      flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+    }
+    val contentIntent = PendingIntent.getActivity(
+      this,
+      0,
+      launchIntent,
+      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+
+    val notification = NotificationCompat.Builder(this, MESSAGES_CHANNEL_ID)
+      .setSmallIcon(R.drawable.cipher_box_logo)
+      .setContentTitle("New message")
+      .setContentText("You received a new message")
+      .setPriority(NotificationCompat.PRIORITY_HIGH)
+      .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+      .setContentIntent(contentIntent)
+      .setAutoCancel(true)
+      .build()
+
+    try {
+      manager.notify(messageNotificationId.getAndIncrement(), notification)
+    } catch (e: SecurityException) {
+      Log.w(TAG, "Notification permission missing", e)
+    }
   }
 
   override fun onDestroy() {
@@ -216,6 +266,8 @@ class ClientForegroundService : Service() {
     private const val TAG = "ClientService"
     private const val CHANNEL_ID = "client_service_channel"
     private const val NOTIFICATION_ID = 2
+    private const val MESSAGES_CHANNEL_ID = "client_messages_channel"
+    private val messageNotificationId = java.util.concurrent.atomic.AtomicInteger(1001)
 
     // The running service's USB manager, so the UI can send without holding the service
     @SuppressLint("StaticFieldLeak")
