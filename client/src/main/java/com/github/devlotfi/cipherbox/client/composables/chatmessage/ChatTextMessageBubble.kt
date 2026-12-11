@@ -31,8 +31,8 @@ fun ChatTextMessageBubble(
   val contentColor: Color
   when {
     !isMine -> {
-      containerColor = MaterialTheme.colorScheme.surfaceVariant
-      contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+      containerColor = MaterialTheme.colorScheme.surfaceContainer
+      contentColor = MaterialTheme.colorScheme.onBackground
     }
 
     isPending -> {

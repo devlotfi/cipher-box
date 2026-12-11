@@ -55,6 +55,8 @@ dependencies {
   implementation(libs.kotlinx.serialization.json)
   implementation(libs.androidx.core.splashscreen)
   implementation(libs.androidx.fragment.ktx)
+  implementation(libs.androidx.media3.exoplayer)
+  implementation(libs.androidx.media3.ui.compose.material3)
   debugImplementation(libs.androidx.compose.ui.test.manifest)
   debugImplementation(libs.androidx.compose.ui.tooling)
 

@@ -29,7 +29,6 @@ fun SimpleTopBar(
   TopAppBar(
     modifier = Modifier.clip(RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp)),
     colors = TopAppBarDefaults.topAppBarColors(
-      containerColor = MaterialTheme.colorScheme.surfaceContainer,
       titleContentColor = MaterialTheme.colorScheme.onBackground,
     ),
     title = {

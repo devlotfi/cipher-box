@@ -28,6 +28,17 @@ sealed interface MessagePayload {
   }
 
   @Serializable
+  @SerialName("VOICE")
+  data class Voice(
+    override val basePayload: BasePayload,
+    val data: MessageData.Voice
+  ) : MessagePayload {
+    override fun toData(): MessageData {
+      return data
+    }
+  }
+
+  @Serializable
   @SerialName("FILE")
   data class File(
     override val basePayload: BasePayload,

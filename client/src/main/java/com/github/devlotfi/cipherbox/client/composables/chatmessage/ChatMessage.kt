@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.unit.dp
 import com.github.devlotfi.cipherbox.client.composables.chatmessage.ChatFileMessageBubble
 import com.github.devlotfi.cipherbox.client.composables.chatmessage.ChatTextMessageBubble
+import com.github.devlotfi.cipherbox.client.composables.chatmessage.ChatVoiceMessageBubble
 import com.github.devlotfi.cipherbox.client.data.message.MessageEntity
 import com.github.devlotfi.cipherbox.client.providers.LocalSqlCipherDb
 import com.github.devlotfi.cipherbox.shared.icons.outlined.delete
@@ -83,6 +84,14 @@ fun ChatMessage(
         )
 
         is MessageData.File -> ChatFileMessageBubble(
+          data = data,
+          time = time,
+          isMine = isMine,
+          isPending = isPending,
+          onLongClick = { menuExpanded = true },
+        )
+
+        is MessageData.Voice -> ChatVoiceMessageBubble(
           data = data,
           time = time,
           isMine = isMine,

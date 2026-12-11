@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarColors
@@ -39,7 +40,6 @@ fun TopBarWithStatus(
     expandedHeight = expandedHeight ?: TopAppBarDefaults.TopAppBarExpandedHeight,
     windowInsets = windowInsets ?: TopAppBarDefaults.windowInsets,
     colors = colors ?: TopAppBarDefaults.topAppBarColors(
-      containerColor = MaterialTheme.colorScheme.surfaceContainer,
       titleContentColor = MaterialTheme.colorScheme.onBackground,
     ),
     scrollBehavior = scrollBehavior,
@@ -64,7 +64,24 @@ fun TopBarWithStatus(
                 MaterialTheme.colorScheme.error
               }
             ),
-        )
+          contentAlignment = Alignment.Center
+        ) {
+          if (healthyStatus) {
+            Icon(
+              imageVector = com.github.devlotfi.cipherbox.shared.icons.outlined.usb,
+              contentDescription = null,
+              modifier = modifier.size(25.dp),
+              tint = MaterialTheme.colorScheme.onPrimary
+            )
+          } else {
+            Icon(
+              imageVector = com.github.devlotfi.cipherbox.shared.icons.outlined.usb_off,
+              contentDescription = null,
+              modifier = modifier.size(20.dp),
+              tint = MaterialTheme.colorScheme.onError
+            )
+          }
+        }
       }
     },
   )

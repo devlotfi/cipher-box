@@ -37,7 +37,7 @@ interface MessageDao {
     WHERE 
         ((fromUserId = :userId1 AND toUserId = :userId2) OR (fromUserId = :userId2 AND toUserId = :userId1))
         AND verified = true
-    ORDER BY id
+    ORDER BY id DESC
 """
   )
   fun observeConversation(
@@ -51,7 +51,7 @@ interface MessageDao {
     WHERE 
         verified = false
         AND requestId IS NULL
-    ORDER BY id
+    ORDER BY id DESC
 """
   )
   fun observeUnverifiedMessages(): Flow<List<MessageEntity>>

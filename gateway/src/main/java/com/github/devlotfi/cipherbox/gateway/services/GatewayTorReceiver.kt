@@ -83,6 +83,6 @@ class GatewayTorReceiver(
   }
 
   private companion object {
-    const val RETRY_INTERVAL_MS = 1000L
+    const val RETRY_INTERVAL_MS = 10000L
   }
 }

@@ -49,7 +49,6 @@ fun BrandedTopBarWithStatus(
     expandedHeight = expandedHeight ?: TopAppBarDefaults.TopAppBarExpandedHeight,
     windowInsets = windowInsets ?: TopAppBarDefaults.windowInsets,
     colors = colors ?: TopAppBarDefaults.topAppBarColors(
-      containerColor = MaterialTheme.colorScheme.surfaceContainer,
       titleContentColor = MaterialTheme.colorScheme.onBackground,
     ),
     scrollBehavior = scrollBehavior,
@@ -92,7 +91,24 @@ fun BrandedTopBarWithStatus(
                 MaterialTheme.colorScheme.error
               }
             ),
-        )
+          contentAlignment = Alignment.Center
+        ) {
+          if (healthyStatus) {
+            Icon(
+              imageVector = com.github.devlotfi.cipherbox.shared.icons.outlined.usb,
+              contentDescription = null,
+              modifier = modifier.size(25.dp),
+              tint = MaterialTheme.colorScheme.onPrimary
+            )
+          } else {
+            Icon(
+              imageVector = com.github.devlotfi.cipherbox.shared.icons.outlined.usb_off,
+              contentDescription = null,
+              modifier = modifier.size(20.dp),
+              tint = MaterialTheme.colorScheme.onError
+            )
+          }
+        }
       }
     },
   )

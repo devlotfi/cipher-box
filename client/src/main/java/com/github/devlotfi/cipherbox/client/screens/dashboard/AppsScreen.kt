@@ -42,8 +42,8 @@ fun AppsScreen(
       )
       AppItem(
         modifier = Modifier.weight(1f),
-        title = "Encrypter",
-        icon = com.github.devlotfi.cipherbox.shared.icons.outlined.mail_lock
+        title = "Camera",
+        icon = com.github.devlotfi.cipherbox.shared.icons.outlined.photo_camera
       )
     }
 

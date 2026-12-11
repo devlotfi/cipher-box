@@ -17,6 +17,15 @@ sealed interface MessageData {
   }
 
   @Serializable
+  @SerialName("VOICE")
+  data class Voice(
+    val encodedOpus: EncodedOpus
+  ) : MessageData {
+    override fun toPayload(basePayload: MessagePayload.BasePayload): MessagePayload =
+      MessagePayload.Voice(basePayload, this)
+  }
+
+  @Serializable
   @SerialName("FILE")
   data class File(
     val extension: String,
