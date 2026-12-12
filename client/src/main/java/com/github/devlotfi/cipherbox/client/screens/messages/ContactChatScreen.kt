@@ -63,8 +63,8 @@ import com.github.devlotfi.cipherbox.client.audio.AudioConstants
 import com.github.devlotfi.cipherbox.client.audio.AudioUtils
 import com.github.devlotfi.cipherbox.client.audio.AudioUtils.loadPcm
 import com.github.devlotfi.cipherbox.client.audio.PcmRecorder
-import com.github.devlotfi.cipherbox.client.composables.ChatMessage
 import com.github.devlotfi.cipherbox.client.composables.ContactAvatar
+import com.github.devlotfi.cipherbox.client.composables.chatmessage.ChatMessage
 import com.github.devlotfi.cipherbox.client.crypto.ProtocolCrypto
 import com.github.devlotfi.cipherbox.client.data.contact.ContactEntity
 import com.github.devlotfi.cipherbox.client.navigation.AuthenticatedNavigationKeys

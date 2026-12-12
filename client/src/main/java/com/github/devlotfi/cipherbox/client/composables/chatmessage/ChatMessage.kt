@@ -1,4 +1,4 @@
-package com.github.devlotfi.cipherbox.client.composables
+package com.github.devlotfi.cipherbox.client.composables.chatmessage
 
 import android.content.ClipData
 import androidx.compose.foundation.layout.Box
@@ -22,11 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.unit.dp
-import com.github.devlotfi.cipherbox.client.composables.chatmessage.ChatFileMessageBubble
-import com.github.devlotfi.cipherbox.client.composables.chatmessage.ChatTextMessageBubble
-import com.github.devlotfi.cipherbox.client.composables.chatmessage.ChatVoiceMessageBubble
 import com.github.devlotfi.cipherbox.client.data.message.MessageEntity
 import com.github.devlotfi.cipherbox.client.providers.LocalSqlCipherDb
+import com.github.devlotfi.cipherbox.shared.icons.outlined.content_copy
 import com.github.devlotfi.cipherbox.shared.icons.outlined.delete
 import com.github.devlotfi.cipherbox.shared.transport.message.MessageData
 import com.github.devlotfi.composequery.QueryClient
@@ -42,6 +40,7 @@ fun ChatMessage(
   modifier: Modifier = Modifier,
   messageEntity: MessageEntity,
   currentUserId: String,
+  unverified: Boolean = false,
   queryClient: QueryClient
 ) {
   val localSqlCipherDb = LocalSqlCipherDb.current
@@ -49,7 +48,7 @@ fun ChatMessage(
   val clipboard = LocalClipboard.current
   val scope = rememberCoroutineScope()
 
-  val isMine = messageEntity.fromUserId == currentUserId
+  val isMine = messageEntity.fromUserId == currentUserId && !unverified
   val isPending = messageEntity.requestId != null
   var menuExpanded by remember { mutableStateOf(false) }
 
@@ -93,6 +92,7 @@ fun ChatMessage(
 
         is MessageData.Voice -> ChatVoiceMessageBubble(
           data = data,
+
           time = time,
           isMine = isMine,
           isPending = isPending,
@@ -113,7 +113,7 @@ fun ChatMessage(
               text = { Text("Copy") },
               leadingIcon = {
                 Icon(
-                  imageVector = com.github.devlotfi.cipherbox.shared.icons.outlined.content_copy,
+                  imageVector = content_copy,
                   contentDescription = null
                 )
               },

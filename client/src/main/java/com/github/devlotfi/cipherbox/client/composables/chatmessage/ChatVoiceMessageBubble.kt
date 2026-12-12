@@ -21,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +38,12 @@ import androidx.media3.ui.compose.material3.indicator.ProgressSlider
 import com.github.devlotfi.cipherbox.client.audio.AudioUtils
 import com.github.devlotfi.cipherbox.client.audio.AudioUtils.loadPcm
 import com.github.devlotfi.cipherbox.shared.transport.message.MessageData
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
+
+private val decodeLimiter = Semaphore(2)
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -48,13 +55,18 @@ fun ChatVoiceMessageBubble(
   onLongClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  val scope = rememberCoroutineScope()
   val context = LocalContext.current
   val player = remember { ExoPlayer.Builder(context).build() }
   var loaded by remember { mutableStateOf(false) }
 
   LaunchedEffect(Unit) {
     try {
-      val decoded = AudioUtils.decodeOpus(data.encodedOpus)
+      val decoded = decodeLimiter.withPermit {
+        withContext(Dispatchers.Default) {
+          AudioUtils.decodeOpus(data.encodedOpus)
+        }
+      }
       player.loadPcm(decoded)
       loaded = true
     } catch (e: Exception) {
@@ -110,32 +122,29 @@ fun ChatVoiceMessageBubble(
       modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
       horizontalAlignment = if (isMine) Alignment.End else Alignment.Start,
     ) {
-      if (loaded) {
-        Row(
-          modifier = Modifier
-            .fillMaxWidth(),
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-          PlayPauseButton(player)
-          ProgressSlider(
-            modifier = Modifier.weight(1f),
-            player = player,
-            colors = if (isMine || isPending) {
-              SliderDefaults.colors(
-                thumbColor = MaterialTheme.colorScheme.onPrimary,
-                activeTrackColor = MaterialTheme.colorScheme.onPrimary,
-                inactiveTrackColor = MaterialTheme.colorScheme.onPrimary,
-              )
-            } else {
-              SliderDefaults.colors()
-            }
-          )
-          DurationText(player)
-        }
-      } else {
-        Text("(Audio...)")
+      Row(
+        modifier = Modifier
+          .fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+      ) {
+        PlayPauseButton(player)
+        ProgressSlider(
+          modifier = Modifier.weight(1f),
+          player = player,
+          colors = if (isMine || isPending) {
+            SliderDefaults.colors(
+              thumbColor = MaterialTheme.colorScheme.onPrimary,
+              activeTrackColor = MaterialTheme.colorScheme.onPrimary,
+              inactiveTrackColor = MaterialTheme.colorScheme.onPrimary,
+            )
+          } else {
+            SliderDefaults.colors()
+          }
+        )
+        DurationText(player)
       }
+
 
       Spacer(Modifier.height(2.dp))
       Text(

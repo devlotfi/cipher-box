@@ -83,6 +83,28 @@ fun Level1CipherPacket.toMessagePayload(
   return JsonInstances.jsonInstance.decodeFromString<MessagePayload>(messagePayloadJson)
 }
 
+fun Level1CipherPacket.toMessagePayloadUnverified(
+  userEntity: UserEntity
+): MessagePayload {
+  val signedData = JsonInstances.jsonInstance.decodeFromString<SignedData>(signedDataJson)
+  val sharedSecret = MLKEMUtils.decapsulate(
+    signedData.mlKemData.encapsulation,
+    userEntity.encryptionPrivateKey
+  )
+  val aesGcmKey = HKDFUtils.deriveKey(
+    sharedSecret,
+    signedData.hkdfData.salt,
+    HkdfInfo.LEVEL1_CIPHER_PACKET
+  )
+  val messagePayloadJson = AESGCMUtils.decrypt(
+    signedData.aesGcmData.ciphertext,
+    signedData.aesGcmData.iv,
+    aesGcmKey
+  )
+  println(messagePayloadJson)
+  return JsonInstances.jsonInstance.decodeFromString<MessagePayload>(messagePayloadJson)
+}
+
 fun Level2CipherPacket.toLevel1CipherPacket(userEntity: UserEntity): Level1CipherPacket {
   val sharedSecret = MLKEMUtils.decapsulate(
     mlKemData.encapsulation,
@@ -93,13 +115,13 @@ fun Level2CipherPacket.toLevel1CipherPacket(userEntity: UserEntity): Level1Ciphe
     hkdfData.salt,
     HkdfInfo.LEVEL2_CIPHER_PACKET
   )
-  val messagePacketJson = AESGCMUtils.decrypt(
+  val level1CipherPacketJson = AESGCMUtils.decrypt(
     aesGcmData.ciphertext,
     aesGcmData.iv,
     aesGcmKey
   )
-  println(messagePacketJson)
-  return JsonInstances.jsonInstance.decodeFromString<Level1CipherPacket>(messagePacketJson)
+  println(level1CipherPacketJson)
+  return JsonInstances.jsonInstance.decodeFromString<Level1CipherPacket>(level1CipherPacketJson)
 }
 
 fun MessagePayload.toLevel1CipherPacket(

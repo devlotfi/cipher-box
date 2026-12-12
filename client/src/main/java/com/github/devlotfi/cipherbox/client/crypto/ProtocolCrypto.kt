@@ -9,10 +9,12 @@ import com.github.devlotfi.cipherbox.client.transport.TransportMethods
 import com.github.devlotfi.cipherbox.client.transport.toLevel1CipherPacket
 import com.github.devlotfi.cipherbox.client.transport.toLevel2CipherPacket
 import com.github.devlotfi.cipherbox.client.transport.toMessagePayload
+import com.github.devlotfi.cipherbox.client.transport.toMessagePayloadUnverified
 import com.github.devlotfi.cipherbox.client.transport.toSignedData
 import com.github.devlotfi.cipherbox.shared.global.JsonInstances
 import com.github.devlotfi.cipherbox.shared.transport.message.MessageData
 import com.github.devlotfi.cipherbox.shared.transport.message.MessagePayload
+import com.github.devlotfi.cipherbox.shared.transport.packet.Level1CipherPacket
 import com.github.devlotfi.cipherbox.shared.transport.packet.Level2CipherPacket
 import com.github.devlotfi.cipherbox.shared.transport.packet.OutboundGatewayPacket
 import org.example.contact.SequencedEncryptionKeyPair
@@ -21,6 +23,22 @@ import org.example.utils.MLKEMUtils
 import java.util.UUID
 
 object ProtocolCrypto {
+  suspend fun receiveUnverifiedCipherPacket(
+    level1CipherPacket: Level1CipherPacket,
+    userEntity: UserEntity,
+    sqlCipherDb: SqlCipherDb
+  ) {
+    println("unverified")
+    val messagePayload = level1CipherPacket.toMessagePayloadUnverified(userEntity)
+    val messageEntity = MessageEntity(
+      fromUserId = level1CipherPacket.userId,
+      toUserId = userEntity.id,
+      data = messagePayload.toData(),
+      verified = false,
+    )
+    sqlCipherDb.messageDao().insert(messageEntity)
+  }
+
   suspend fun receiveLevel2CipherPacket(
     level2CipherPacket: Level2CipherPacket,
     userEntity: UserEntity,
@@ -32,19 +50,34 @@ object ProtocolCrypto {
         sqlCipherDb.contactDao().getAll().map { it.id }
       }"
     )
-    val contactEntity = requireNotNull(sqlCipherDb.contactDao().getById(level1CipherPacket.userId))
-    val messagePayload = level1CipherPacket.toMessagePayload(contactEntity)
+    val contactEntity = sqlCipherDb.contactDao().getById(level1CipherPacket.userId)
+    if (contactEntity == null) {
+      receiveUnverifiedCipherPacket(
+        level1CipherPacket,
+        userEntity,
+        sqlCipherDb,
+      )
+      return
+    }
+    val messagePayload = try {
+      level1CipherPacket.toMessagePayload(contactEntity)
+    } catch (e: Exception) {
+      receiveUnverifiedCipherPacket(
+        level1CipherPacket,
+        userEntity,
+        sqlCipherDb,
+      )
+      return
+    }
 
     val signedData = try {
       level1CipherPacket.toSignedData(contactEntity)
     } catch (e: Exception) {
-      val messageEntity = MessageEntity(
-        fromUserId = level1CipherPacket.userId,
-        toUserId = userEntity.id,
-        data = messagePayload.toData(),
-        verified = false,
+      receiveUnverifiedCipherPacket(
+        level1CipherPacket,
+        userEntity,
+        sqlCipherDb,
       )
-      sqlCipherDb.messageDao().insert(messageEntity)
       return
     }
     println("Recived sequence: ${signedData.mlKemData.sequence} ${contactEntity.username}")
