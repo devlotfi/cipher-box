@@ -79,6 +79,14 @@ GrapheneOS would remain an optional security enhancement for compatible devices,
 
 ## General Architecture
 
+- For our system we have 2 device setup, the isolated client and the gateway. we suppose each user has the this
+- The isolated client is the only place where plaintext is handeled and this devices only has 1 IO interface wich is the serial link with an esp32
+- The esp32 only handles relaying bytestreams between the isolated client (USB Serial) and the gateway (Bluetooth)
+- To ensure reliable and high-speed data transfer we use 2 Tinyproto peers as a reliability layer that handles full-duplex bytestreams between client and gatway
+- The gateway is in charge of sending and receiving data on the chosen method, it hosts a ktor HTTP seriver as an onion service and connects to an MQTT broker
+- The use of a proper VPN is also advised while not mandatory
+- We use 2 transports because tor is sometimes unstable in cases where mobility and IP changes are involved so MQTT takes on as a reliable solution while tor is a backup when MQTT broker is compromised
+
 <img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/diagrams/diagrams-architecture.png">
 
 ## Serial Data Transfer
