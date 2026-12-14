@@ -1,0 +1,94 @@
+<img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/github-banner.png">
+
+# 📜 esp-now-mqtt-gateway
+
+A secure E2E encrypted communication and isolated communication infrastructure
+
+# 📌 Contents
+
+- [Tech stack](#tech-stack)
+- [Concept](Concept)
+- [Mobile Apps](#mobile-apps)
+
+# Tech stack
+
+## App
+
+<p float="left">
+  <img height="50px" src="https://devlotfi.github.io/stack-icons/icons/jetpack-compose.svg">
+  <img height="50px" src="https://devlotfi.github.io/stack-icons/icons/compose-query.svg">
+  <img height="50px" src="https://devlotfi.github.io/stack-icons/icons/compose-vstore.svg">
+  <img height="50px" src="https://devlotfi.github.io/stack-icons/icons/compose-form.svg">
+  <img height="50px" src="https://devlotfi.github.io/stack-icons/icons/kanyon.svg">
+  <img height="50px" src="https://devlotfi.github.io/stack-icons/icons/tinyproto.svg">
+</p>
+
+## Services
+
+<p float="left">
+  <img height="50px" src="https://devlotfi.github.io/stack-icons/icons/mqtt.svg">
+  <img height="50px" src="https://devlotfi.github.io/stack-icons/icons/tor.svg">
+</p>
+
+## Embedded
+
+<p float="left">
+  <img height="50px" src="https://devlotfi.github.io/stack-icons/icons/cpp.svg">
+  <img height="50px" src="https://devlotfi.github.io/stack-icons/icons/arduino.svg">
+  <img height="50px" src="https://devlotfi.github.io/stack-icons/icons/espressif.svg">
+  <img height="50px" src="https://devlotfi.github.io/stack-icons/icons/tinyproto.svg">
+</p>
+
+## Diagrams
+
+<p float="left">
+  <img height="50px" src="https://devlotfi.github.io/stack-icons/icons/drawio.svg">
+</p>
+
+# Concept
+
+Modern cryptographic algorithms, including Post-Quantum Cryptography (PQC) and AES, can provide extremely strong security. However, the client device handling unencrypted data remains a major attack surface.
+
+Closed-source firmware, background processes, operating system vulnerabilities, and exposed I/O interfaces (Wi-Fi, Bluetooth, USB), combined with integrated sensors (GPS, microphone, camera), can introduce vulnerabilities that allow attackers to access sensitive data before encryption or after decryption, effectively bypassing communication encryption.
+
+## Project Objectives
+
+The goal is to develop a highly isolated and secure communication setup that minimizes the device's attack surface and protects sensitive data through multiple layers of security.
+
+The project aims to:
+
+- **Isolated environment:** Restrict the environment in which plaintext data is handled and minimize access from untrusted processes.
+- **Controlled I/O:** Allow external communication only through strictly controlled interfaces.
+- **Custom encrypted chat protocol:** Design a secure communication protocol using modern cryptographic primitives, including post-quantum cryptography.
+- **Encryption at rest:** Encrypt locally stored messages, files, credentials, and other sensitive data.
+- **Duress PIN:** Implement a duress PIN that triggers a secure data-wiping mechanism when entered.
+- **Hardware security:** Disable or physically remove unnecessary sensors and hardware components.
+- **Software hardening:** Minimize reliance on closed-source software, firmware, and unnecessary background services.
+
+The solution should be designed to provide strong security independently of GrapheneOS, avoiding mandatory dependencies on specific phone models, hardware requirements, or the limited availability of supported devices.
+
+GrapheneOS would remain an optional security enhancement for compatible devices, providing additional OS-level protections when available.
+
+**The ultimate objective is to secure not only the communication channel, but also the device, stored data, and environment in which plaintext information exists.**
+
+# Mobile Apps
+
+## Login Screens
+
+<img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/preview/preview-1.png">
+
+## Calculator Camouflage
+
+<img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/preview/preview-2.png">
+
+## Gateway App
+
+<img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/preview/preview-3.png">
+<img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/preview/preview-4.png">
+
+## Client App
+
+<img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/preview/preview-5.png">
+<img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/preview/preview-6.png">
+<img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/preview/preview-7.png">
+<img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/preview/preview-8.png">
