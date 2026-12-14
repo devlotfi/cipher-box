@@ -91,17 +91,37 @@ GrapheneOS would remain an optional security enhancement for compatible devices,
 
 ## Serial Data Transfer
 
+- Serial data transfer relies on Tinyproto for reliability, but its only handles transferring fixed size frames
+- We create our own layer on top of it that takes the full data to transfer and splits it into numbered frames to be handeled by Tinyproto
+- After sending frames the receiver reassembeled the frames to make the full data
+
 <img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/diagrams/diagrams-serial.png">
 
 ## Addressing
+
+- In this system each user is identified by 2 identifiers which allow communication between users
+- The address of the hosted onion service on the gateway
+- An MQTT topic always subscribed to by the user gateway
 
 <img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/diagrams/diagrams-addressing.png">
 
 ## Sending
 
+- Each send message goes through a chosed method of transport (TOR or MQTT)
+- The client expects and ACK from the gateway to mark the message as delivered
+- If sent with TOR the message is considered delivered if we make a successful HTTP request to the recipients onion service
+- If sent with MQTT the message is considered delivered if the recipients gateway sends back and ACK message
+- Sending messages follows a (Fire and forget) scheme without retries, In case of failure or unreachability retrying is handled by the user
+
 <img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/diagrams/diagrams-sending.png">
 
 ## Receiving
+
+- Reception is handled by a queue and inbox system
+- When the gateway receives a message, it persists it by storing it in a queue
+- The gateway will try to forward the each message to the client and expect and ACK and retries in case of failure or disconnection
+- When the client receives a messages it stores the encrypted message in a plaintext DB handeled by the long running service
+- The messages are only decrypted after or when the user authenthicates into the app and unlocks the keys
 
 <img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/diagrams/diagrams-receiving.png">
 
@@ -109,9 +129,15 @@ GrapheneOS would remain an optional security enhancement for compatible devices,
 
 ## Storage setup
 
+- To setup encryption at rest the user gives 2 pins the access pin and the duress pin which wipes the app data and keys without a warning
+- We generate a random password for the encrypted DB and encrypt them with an AES keys from Android Keystore and a derived key from the user pin using Argon2ID to protect low entropy secrets
+
 <img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/diagrams/diagrams-storage-setup.png">
 
 ## Storage access
+
+- To access the encrypted DB the user inputs the pin which drives the AES key and in combination with the Android Keystore AES keys we can decrypt the DB password
+- If the user gives the duress pin, app data is wiped
 
 <img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/diagrams/diagrams-storage-access.png">
 
