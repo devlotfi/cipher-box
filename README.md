@@ -72,6 +72,20 @@ GrapheneOS would remain an optional security enhancement for compatible devices,
 
 **The ultimate objective is to secure not only the communication channel, but also the device, stored data, and environment in which plaintext information exists.**
 
+# Architecture
+
+<img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/diagrams/diagrams-architecture.png">
+<img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/diagrams/diagrams-serial.png">
+<img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/diagrams/diagrams-addressing.png">
+<img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/diagrams/diagrams-sending.png">
+<img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/diagrams/diagrams-receiving.png">
+<img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/diagrams/diagrams-storage-access.png">
+<img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/diagrams/diagrams-storage-setup.png">
+<img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/diagrams/diagrams-keys.png">
+<img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/diagrams/diagrams-encryption.png">
+<img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/diagrams/diagrams-decryption.png">
+<img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/diagrams/diagrams-chat.png">
+
 # Mobile Apps
 
 ## Login Screens
