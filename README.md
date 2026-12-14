@@ -7,7 +7,7 @@ A secure E2E encrypted communication and isolated communication infrastructure
 # 📌 Contents
 
 - [Tech stack](#tech-stack)
-- [Concept](Concept)
+- [Concept](#Concept)
 - [Mobile Apps](#mobile-apps)
 
 # Tech stack
