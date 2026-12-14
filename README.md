@@ -78,100 +78,177 @@ GrapheneOS would remain an optional security enhancement for compatible devices,
 
 # Architecture
 
-## General Architecture
+## Overview
 
-- For our system we have 2 device setup, the isolated client and the gateway. we suppose each user has the this
-- The isolated client is the only place where plaintext is handeled and this devices only has 1 IO interface wich is the serial link with an esp32
-- The esp32 only handles relaying bytestreams between the isolated client (USB Serial) and the gateway (Bluetooth)
-- To ensure reliable and high-speed data transfer we use 2 Tinyproto peers as a reliability layer that handles full-duplex bytestreams between client and gatway
-- The gateway is in charge of sending and receiving data on the chosen method, it hosts a ktor HTTP seriver as an onion service and connects to an MQTT broker
-- The use of a proper VPN is also advised while not mandatory
-- We use 2 transports because tor is sometimes unstable in cases where mobility and IP changes are involved so MQTT takes on as a reliable solution while tor is a backup when MQTT broker is compromised
+Each user has two devices: an **isolated client** and a **gateway**. Only the isolated client ever handles plaintext.
+
+| Component | Role | Sees plaintext? |
+|---|---|---|
+| **Isolated client** | Runs the chat app, holds all keys, encrypts and decrypts. Its only I/O interface is a USB serial link to the ESP32. | Yes |
+| **ESP32 bridge** | Relays raw byte streams between the client (USB serial) and the gateway (Bluetooth). It does not parse or store anything. | No |
+| **Gateway** | Sends and receives packets over the network. Hosts a Ktor HTTP server as a Tor onion service and connects to an MQTT broker. | No (ciphertext only) |
+
+Design points:
+
+- **Reduced attack surface:** the client has no Wi-Fi, mobile data, Bluetooth or other network path. Everything that touches the network lives on the gateway.
+- **Reliable link:** two Tinyproto peers provide a reliable, full-duplex byte stream between the client and the gateway.
+- **Two transports:** MQTT is the reliable default, since Tor can be unstable when the user is moving or the IP changes. Tor is the backup if the MQTT broker is unavailable or compromised.
+- **VPN:** using a proper VPN on the gateway is recommended but not required.
 
 <img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/diagrams/diagrams-architecture.png">
 
 ## Serial Data Transfer
 
-- Serial data transfer relies on Tinyproto for reliability, but its only handles transferring fixed size frames
-- We create our own layer on top of it that takes the full data to transfer and splits it into numbered frames to be handeled by Tinyproto
-- After sending frames the receiver reassembeled the frames to make the full data
+Tinyproto gives us reliable delivery, but only for fixed-size frames. We add our own layer on top of it:
+
+1. The sender takes the complete payload and splits it into **numbered frames**.
+2. Tinyproto delivers each frame reliably and in order.
+3. The receiver **reassembles** the frames by number into the original payload.
 
 <img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/diagrams/diagrams-serial.png">
 
 ## Addressing
 
-- In this system each user is identified by 2 identifiers which allow communication between users
-- The address of the hosted onion service on the gateway
-- An MQTT topic always subscribed to by the user gateway
+Each user is reachable through two identifiers:
+
+- **Onion address:** the address of the onion service hosted on their gateway (used for Tor).
+- **MQTT topic:** a topic their gateway is always subscribed to (used for MQTT).
+
+Contacts are added by registering these addresses together with the contact's public keys.
 
 <img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/diagrams/diagrams-addressing.png">
 
 ## Sending
 
-- Each send message goes through a chosed method of transport (TOR or MQTT)
-- The client expects and ACK from the gateway to mark the message as delivered
-- If sent with TOR the message is considered delivered if we make a successful HTTP request to the recipients onion service
-- If sent with MQTT the message is considered delivered if the recipients gateway sends back and ACK message
-- Sending messages follows a (Fire and forget) scheme without retries, In case of failure or unreachability retrying is handled by the user
+The user picks a transport for each message. Sending is **fire and forget**: the system does not retry automatically, and the user decides whether to resend after a failure.
+
+| Transport | The message is marked "delivered" when |
+|---|---|
+| **Tor** | The gateway makes a successful HTTP request to the recipient's onion service. |
+| **MQTT** | The recipient's gateway publishes back an ACK message. |
+
+In both cases, "delivered" means the packet reached the **recipient's gateway**. It does not mean the recipient's client has received it or the user has read it. The client waits for the gateway's ACK before updating the message status.
 
 <img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/diagrams/diagrams-sending.png">
 
 ## Receiving
 
-- Reception is handled by a queue and inbox system
-- When the gateway receives a message, it persists it by storing it in a queue
-- The gateway will try to forward the each message to the client and expect and ACK and retries in case of failure or disconnection
-- When the client receives a messages it stores the encrypted message in a plaintext DB handeled by the long running service
-- The messages are only decrypted after or when the user authenthicates into the app and unlocks the keys
+Reception uses a queue-and-inbox design so messages survive disconnections:
+
+1. The gateway receives a packet and **persists it in a queue** before anything else.
+2. The gateway forwards each queued packet to the client and waits for an ACK. If the client is disconnected or the ACK doesn't arrive, it **retries**.
+3. The client stores the packet **still encrypted** in an inbox database. This database is managed by a long-running background service, so it can receive messages while the app is locked.
+4. Messages are decrypted only after the user authenticates and unlocks the keys.
 
 <img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/diagrams/diagrams-receiving.png">
 
-# Encryption at rest
+## Unverified messages
+
+The outer layer is sealed to the user's global key, so anyone who knows the user's public key and address can send a packet. Packets that open but can't be tied to a registered contact are never mixed into normal conversations. They go to a separate **Unverified** section.
+
+| Case | What happened | Shown as |
+|---|---|---|
+| **Unknown sender** | The sender isn't in the contact list. This includes **one-sided contacts**, where the sender added us but we haven't added them. | Unverified, sender unknown |
+| **Outer layer only** | The packet opened, but it has no inner layer, so it carries no signature or contact key. | Unverified, no authentication |
+| **Known contact, invalid signature** | The claimed sender is registered, but the signature doesn't match the stored key. This can be a forgery, or the contact changed their keys. | Unverified, **warning: possible impersonation or key change** |
+
+Rules for unverified messages:
+
+- **Everything shown is a claim.** The displayed name or ID comes from the sender, not from a verified key. It is labelled as unverified.
+- **They are isolated.** They never appear in a contact's conversation, never update that contact's keys, and never trigger key rotation.
+- **Plain text only.** No links, files, images or previews are opened or rendered automatically.
+- **No automatic replies.** The app sends no ACK, read receipt, or next key in response.
+- **Adding a contact is manual.** The user can add a sender as a contact from the Unverified section. Any keys included in the message are not trusted until the user has compared fingerprints out of band.
+- **Bounded storage.** The section has size, count and rate limits, and old items are purged. Its contents are encrypted at rest like everything else and are wiped by the duress PIN.
+- **Opt-out.** The user can disable the section, in which case these packets are dropped.
+
+# Encryption at Rest
+
+All locally stored messages, files, credentials and keys are protected by a database password that is never stored in plain form.
 
 ## Storage setup
 
-- To setup encryption at rest the user gives 2 pins the access pin and the duress pin which wipes the app data and keys without a warning
-- We generate a random password for the encrypted DB and encrypt them with an AES keys from Android Keystore and a derived key from the user pin using Argon2ID to protect low entropy secrets
+1. The user chooses two PINs: an **access PIN** and a **duress PIN**.
+2. The app generates a **random password** for the encrypted database.
+3. That password is encrypted using two independent secrets:
+   - an AES key held in the **Android Keystore**, and
+   - a key derived from the access PIN with **Argon2id**, which slows down guessing of a low-entropy PIN.
+4. Only the encrypted password is stored. Both secrets are needed to recover it.
 
 <img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/diagrams/diagrams-storage-setup.png">
 
 ## Storage access
 
-- To access the encrypted DB the user inputs the pin which drives the AES key and in combination with the Android Keystore AES keys we can decrypt the DB password
-- If the user gives the duress pin, app data is wiped
+1. The user enters their PIN.
+2. The app derives the PIN key with Argon2id and combines it with the Keystore key to decrypt the database password.
+3. The password unlocks the database.
+
+If the user enters the **duress PIN** instead, the app **wipes all app data and keys immediately, with no warning or confirmation**.
 
 <img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/diagrams/diagrams-storage-access.png">
 
 # Chat Encryption
 
-- In our system we designed an encrypted communication protocol called SKR (Simple Key Ratchet)
-- The goal is to ensure E2E encryption and forward-secrecy
-- In our system each user has global long lives keys and keys related to a specific contact
-- The user has global ML-KEM and ML-DSA keys for encryption and signature
-- For each contact we also have 2 sets Inbound of ML-KEM keys (current and next) used for receiving from that contact
-- We also store Outbound ML-KEM Public keys used to send to that contact
-- A message is encrypted with both contact specific keys for the main encyption and global keys for hiding metadata
-- Contact specific keys have a sequence number defined by the receiver (owner of private keys of those keys)
-- When sending a message we always include the next public keys which the recipient will use later to contact the sender
-- When receiving a message we check which keys of which sequence number has been used to encrypt the message
-- If its the current the user havnt received the next key yet, but if its the next that is a proof that the user has received the next keypair, so we discard current and next becomes current and we generate a new keypair for next and sequence number is incremented
-- This procedure is done by both parties of the conversation 
+Messages are protected by a custom protocol called **SKR (Sealed KEM Ratchet)**. Its goals are end-to-end encryption, forward secrecy, and hiding metadata from the gateway and the network. It is built entirely on post-quantum primitives: ML-KEM for encryption and ML-DSA for signatures.
 
-## User Keys
+## Keys
+
+| Key | Scope | Purpose |
+|---|---|---|
+| **Global ML-KEM key pair** | One per user, long-lived | Outer layer: lets senders seal a packet so only this user can open it. |
+| **Global ML-DSA key pair** | One per user, long-lived | Signs every message. |
+| **Inbound ML-KEM key pairs (current and next)** | One set per contact | Used to receive from that contact. The user keeps both private keys. |
+| **Outbound ML-KEM public key** | One per contact | Used to send to that contact. It is the contact's latest advertised key. |
+
+Each contact-specific key carries a **sequence number**, assigned by the key's owner (the receiver).
 
 <img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/diagrams/diagrams-keys.png">
 
-## Encryption Procedure
+## Two layers of encryption
+
+Each message is encrypted twice:
+
+1. **Inner layer (content):** the message is encrypted to the contact-specific outbound key, signed with the sender's ML-DSA key, and tagged with the sequence number of the key used. This layer provides confidentiality, authentication and forward secrecy.
+2. **Outer layer (metadata):** the signed inner packet is then sealed to the recipient's global ML-KEM key. The sender's identity, the signature and the sequence number are all inside this layer, so the gateway and the network see only an opaque ciphertext.
+
+Both layers use ML-KEM to derive an AES-GCM key for each packet, with a fresh encapsulation every time.
 
 <img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/diagrams/diagrams-encryption.png">
 
-## Decryption Procedure
+## Key rotation
+
+Every message includes the sender's **next public key** (and its sequence number), which the recipient will use for replies.
+
+When a message arrives, the receiver checks which inbound key was used:
+
+- **Current key:** the sender has not yet received our "next" key. Nothing changes.
+- **Next key:** this proves the sender received and used our next key. So we **discard the current key, promote next to current, generate a new next key and increment the sequence number**.
+
+Both sides apply the same rule independently. Old private keys are deleted once replaced, which is what gives the protocol forward secrecy.
 
 <img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/diagrams/diagrams-decryption.png">
 
-## Chat Encryption Example
+## Example
+
+Alice and Bob each start with a current inbound key (sequence 0), a next inbound key (sequence 1), and the other's sequence-0 public key.
+
+1. Alice sends Bob a message encrypted to his sequence-0 key, attaching her next key (sequence 1).
+2. Bob decrypts it with his current key. He records Alice's sequence-1 key as his outbound key for her. No rotation yet, since a current key was used.
+3. Bob replies, encrypted to Alice's sequence-1 key, attaching his own next key (sequence 1).
+4. Alice decrypts with her **next** key. That proves Bob has her next key, so she promotes it to current, deletes the old current key, and generates a new next key (sequence 2).
+5. Bob later does the same when Alice uses his next key.
 
 <img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/diagrams/diagrams-chat.png">
+
+## Status and limitations
+
+- SKR is a **custom design and has not been independently reviewed**. It is inspired by Signal's Sealed Sender and the Double Ratchet, but it does not inherit their security analysis.
+- Keys are registered **manually** between users, so the protocol has no built-in protection against a substituted key at setup. Verify keys out of band (for example by comparing fingerprints in person).
+- Forward secrecy advances as the keys rotate, which happens when conversation turns alternate. A user who only receives keeps the same inbound key until they send something.
+- Messages stay encrypted in the inbox until the user unlocks the app, so the key rotation for those messages happens at unlock time.
+- ML-DSA signatures are not deniable. Every message is cryptographic proof of who sent it.
+- The Unverified section can receive messages from anyone who knows the user's public key and address. Its content is unauthenticated and may be spam or impersonation, and the app does not allow blocking by sender, because the sender identity can be forged.
+- A one-sided contact can't be read as a normal message. The sender's message stays unverified until both sides have registered each other.
 
 # Mobile Apps
 
@@ -180,6 +257,8 @@ GrapheneOS would remain an optional security enhancement for compatible devices,
 <img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/preview/preview-1.png">
 
 ## Calculator Camouflage
+
+The real app is hidden behind a working calculator. Entering the configured PIN opens it.
 
 <img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/preview/preview-2.png">
 
