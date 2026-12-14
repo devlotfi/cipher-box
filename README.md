@@ -68,6 +68,7 @@ The project aims to:
 - **Duress PIN:** Implement a duress PIN that triggers a secure data-wiping mechanism when entered.
 - **Hardware security:** Disable or physically remove unnecessary sensors and hardware components.
 - **Software hardening:** Minimize reliance on closed-source software, firmware, and unnecessary background services.
+- **Hiding The Apps:** Hide the app behind a calculator app and access the real app using a defined pin.
 
 The solution should provide strong security independently of GrapheneOS, avoiding mandatory dependencies on specific phone models, hardware requirements, or the limited availability of supported devices.
 
@@ -142,6 +143,19 @@ GrapheneOS would remain an optional security enhancement for compatible devices,
 <img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/diagrams/diagrams-storage-access.png">
 
 # Chat Encryption
+
+- In our system we designed an encrypted communication protocol called SKR (Simple Key Ratchet)
+- The goal is to ensure E2E encryption and forward-secrecy
+- In our system each user has global long lives keys and keys related to a specific contact
+- The user has global ML-KEM and ML-DSA keys for encryption and signature
+- For each contact we also have 2 sets Inbound of ML-KEM keys (current and next) used for receiving from that contact
+- We also store Outbound ML-KEM Public keys used to send to that contact
+- A message is encrypted with both contact specific keys for the main encyption and global keys for hiding metadata
+- Contact specific keys have a sequence number defined by the receiver (owner of private keys of those keys)
+- When sending a message we always include the next public keys which the recipient will use later to contact the sender
+- When receiving a message we check which keys of which sequence number has been used to encrypt the message
+- If its the current the user havnt received the next key yet, but if its the next that is a proof that the user has received the next keypair, so we discard current and next becomes current and we generate a new keypair for next and sequence number is incremented
+- This procedure is done by both parties of the conversation 
 
 ## User Keys
 
