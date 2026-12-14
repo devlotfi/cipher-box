@@ -60,12 +60,13 @@ The project aims to:
 - **Isolated environment:** Restrict the environment in which plaintext data is handled and minimize access from untrusted processes.
 - **Controlled I/O:** Allow external communication only through strictly controlled interfaces.
 - **Custom encrypted chat protocol:** Design a secure communication protocol using modern cryptographic primitives, including post-quantum cryptography.
+- **Secure P2P architecture:** Implement peer-to-peer communication using secure transport, minimizing reliance on centralized infrastructure while protecting data in transit.
 - **Encryption at rest:** Encrypt locally stored messages, files, credentials, and other sensitive data.
 - **Duress PIN:** Implement a duress PIN that triggers a secure data-wiping mechanism when entered.
 - **Hardware security:** Disable or physically remove unnecessary sensors and hardware components.
 - **Software hardening:** Minimize reliance on closed-source software, firmware, and unnecessary background services.
 
-The solution should be designed to provide strong security independently of GrapheneOS, avoiding mandatory dependencies on specific phone models, hardware requirements, or the limited availability of supported devices.
+The solution should provide strong security independently of GrapheneOS, avoiding mandatory dependencies on specific phone models, hardware requirements, or the limited availability of supported devices.
 
 GrapheneOS would remain an optional security enhancement for compatible devices, providing additional OS-level protections when available.
 
