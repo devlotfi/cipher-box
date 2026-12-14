@@ -1,5 +1,6 @@
 package com.github.devlotfi.cipherbox.client
 
+import android.content.pm.ApplicationInfo
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.compose.setContent
@@ -20,7 +21,9 @@ class MainActivity : FragmentActivity() {
     installSplashScreen()
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
-    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    if ((applicationContext.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) == 0) {
+      window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    }
     setContent {
       AppTheme {
         Providers {
