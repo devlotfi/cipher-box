@@ -1,6 +1,6 @@
 <img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/github-banner.png">
 
-# 📜 esp-now-mqtt-gateway
+# 📜 cipher-box
 
 A secure E2E encrypted communication and isolated communication infrastructure
 
