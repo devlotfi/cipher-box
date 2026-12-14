@@ -7,7 +7,10 @@ A secure E2E encrypted communication and isolated communication infrastructure
 # 📌 Contents
 
 - [Tech stack](#tech-stack)
-- [Concept](#Concept)
+- [Concept](#concept)
+- [Architecture](#architecture)
+- [Encryption At Rest](#encryption-at-rest)
+- [Chat Encryption](#chat-encryption)
 - [Mobile Apps](#mobile-apps)
 
 # Tech stack
@@ -74,16 +77,52 @@ GrapheneOS would remain an optional security enhancement for compatible devices,
 
 # Architecture
 
+## General Architecture
+
 <img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/diagrams/diagrams-architecture.png">
+
+## Serial Data Transfer
+
 <img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/diagrams/diagrams-serial.png">
+
+## Addressing
+
 <img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/diagrams/diagrams-addressing.png">
+
+## Sending
+
 <img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/diagrams/diagrams-sending.png">
+
+## Receiving
+
 <img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/diagrams/diagrams-receiving.png">
-<img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/diagrams/diagrams-storage-access.png">
+
+# Encryption at rest
+
+## Storage setup
+
 <img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/diagrams/diagrams-storage-setup.png">
+
+## Storage access
+
+<img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/diagrams/diagrams-storage-access.png">
+
+# Chat Encryption
+
+## User Keys
+
 <img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/diagrams/diagrams-keys.png">
+
+## Encryption Procedure
+
 <img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/diagrams/diagrams-encryption.png">
+
+## Decryption Procedure
+
 <img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/diagrams/diagrams-decryption.png">
+
+## Chat Encryption Example
+
 <img src="https://raw.githubusercontent.com/devlotfi/cipher-box/master/github-assets/diagrams/diagrams-chat.png">
 
 # Mobile Apps
